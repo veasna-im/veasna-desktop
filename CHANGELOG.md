@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Link a second computer to your account: on the new one choose **Link to an account I have** and it shows a code or a QR code; on a computer that has the account, **Settings → Your devices → Link a new device** takes it. Both show the same 4 pictures, and the account moves over only after you say yes. Your contacts and chats then copy over by themselves, and they stay the same on all your devices. Settings lists your devices.
+- After restoring with the 24 words, older chats now come over from your other devices.
 - Notifications: new messages and contact requests show as system notifications while the window is in the background (who wrote only, unless you allow the text in Settings → Notifications); the unread count shows on the app icon.
 - Profiles: set your name and picture in Settings (cut to a square, location and camera details taken out); contacts' pictures show in the list, the chat and their profile. Open a contact's profile from the chat header to see their badges (Verified or Official check, Tester, Supporter, Contributor), reputation level, `@@name` and safety number.
 - Read ticks drawn as icons: one check sent, a check on a line delivered, two checks read, also next to the time in the chat list; unread counts per chat. Reading a chat tells the contact, only while it is on screen and the window is in front.

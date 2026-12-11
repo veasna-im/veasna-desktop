@@ -66,6 +66,8 @@ pub struct App {
     key_home: std::sync::Mutex<Option<vault::KeyHome>>,
     /// The code this device shows and waits on, if any.
     pairing: std::sync::Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    /// A new device asking to join this account, waiting for the person's answer (§8).
+    link_offer: Mutex<Option<veasna_core::net::LinkOffer>>,
 }
 
 impl App {
@@ -158,7 +160,8 @@ async fn start(app: &AppHandle, state: &App, core: Core) -> Res<()> {
 /// One change for the window: it reloads what it shows for that contact.
 #[derive(Clone, Debug, Serialize)]
 struct UiEvent {
-    /// `request`, `accepted`, `message`, `updated`, `file`, `read`, `profile`, `badges`, `refresh`, or for a code this device
+    /// `request`, `accepted`, `message`, `updated`, `file`, `read`, `profile`, `badges`, `refresh`,
+    /// `devices` (own devices changed), or for a code this device
     /// showed: `paired` (with the new contact) or `pair_failed`.
     kind: &'static str,
     contact_hex: String,
@@ -243,6 +246,8 @@ impl UiEvent {
             Event::MessagesRead { contact_hex, .. } => ("read", contact_hex, 0),
             Event::ProfileChanged { root_hex } => ("profile", root_hex, 0),
             Event::BadgesChanged { root_hex } => ("badges", root_hex, 0),
+            Event::ContactsChanged | Event::HistoryAdded { .. } => ("refresh", String::new(), 0),
+            Event::DevicesChanged { root_hex } => ("devices", root_hex, 0),
             Event::Duplicate | Event::Ignored | Event::RelaysChanged => return None,
         };
         Some(Self { kind, contact_hex, id })
@@ -527,6 +532,197 @@ async fn pair_join(state: State<'_, App>, code: String) -> Res<String> {
     let node = state.node().await?;
     let root = node.pair_join(code.trim()).await.map_err(pair_error)?;
     Ok(hex::encode(root))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Own devices and linking (PROTOCOL §4.7, §8)
+
+#[derive(Serialize)]
+struct DeviceView {
+    /// The device's signing key, hex.
+    id: String,
+    /// What it was called when it was linked here, if known.
+    name: String,
+    this: bool,
+    /// When it joined the account.
+    since_ms: i64,
+}
+
+/// The devices of this account.
+#[tauri::command]
+async fn own_devices(state: State<'_, App>) -> Res<Vec<DeviceView>> {
+    let node = state.node().await?;
+    let names = Settings::load(&state.data).device_names;
+    let list = node.core().own_devices(now()).map_err(plain)?;
+    Ok(list
+        .into_iter()
+        .map(|d| DeviceView {
+            name: names.get(&d.device_hex).cloned().unwrap_or_default(),
+            id: d.device_hex,
+            this: d.this,
+            since_ms: d.issued_ms,
+        })
+        .collect())
+}
+
+/// The 4 emoji of the check, and their names for screen readers.
+#[derive(Clone, Serialize)]
+struct Check {
+    emoji: Vec<String>,
+    names: Vec<String>,
+}
+
+fn check_of(sas: [u8; 4]) -> Check {
+    let pick = |i: &u8| veasna_proto::link::EMOJI[usize::from(*i) % 64];
+    Check {
+        emoji: sas.iter().map(|i| pick(i).0.to_string()).collect(),
+        names: sas.iter().map(|i| pick(i).1.to_string()).collect(),
+    }
+}
+
+#[derive(Serialize)]
+struct LinkAsk {
+    device_name: String,
+    check: Check,
+}
+
+/// Joins the code (or scanned QR link) a new device shows, and returns who asks. Nothing is
+/// given away until `link_approve`.
+#[tauri::command]
+async fn link_join(state: State<'_, App>, code: String) -> Res<LinkAsk> {
+    let node = state.node().await?;
+    let offer = node.link_join(code.trim()).await.map_err(pair_error)?;
+    let ask = LinkAsk {
+        device_name: if offer.device_name.trim().is_empty() {
+            "A new device".into()
+        } else {
+            offer.device_name.clone()
+        },
+        check: check_of(offer.check),
+    };
+    if let Some(old) = state.link_offer.lock().await.replace(offer) {
+        node.link_decline(old).await;
+    }
+    Ok(ask)
+}
+
+/// The person saw the same 4 emoji on both devices: give the new device the account.
+#[tauri::command]
+async fn link_approve(state: State<'_, App>) -> Res<()> {
+    let node = state.node().await?;
+    let offer = state.link_offer.lock().await.take().ok_or("The new device stopped waiting. Start again.")?;
+    let name = offer.device_name.clone();
+    // The certificate names its signing key; remember what it is called.
+    let before: Vec<String> =
+        node.core().own_devices(now()).map_err(plain)?.into_iter().map(|d| d.device_hex).collect();
+    node.link_approve(offer).await.map_err(pair_error)?;
+    if let Ok(after) = node.core().own_devices(now())
+        && let Some(new) = after.into_iter().find(|d| !before.contains(&d.device_hex))
+    {
+        let mut s = Settings::load(&state.data);
+        s.device_names.insert(new.device_hex, name);
+        s.save(&state.data)?;
+    }
+    Ok(())
+}
+
+/// Says no to the device that asked.
+#[tauri::command]
+async fn link_decline(state: State<'_, App>) -> Res<()> {
+    let node = state.node().await?;
+    if let Some(o) = state.link_offer.lock().await.take() {
+        node.link_decline(o).await;
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct LinkShow {
+    /// The digits, or the `veasna://link/…` text of the QR code.
+    code: String,
+    /// The QR code as an SVG data URL (QR only).
+    qr_svg: Option<String>,
+}
+
+/// On a computer with no account: shows a code for a device that has one, and waits in the
+/// background (up to 3 minutes). The window hears `link` events: `check` (with the emoji),
+/// then `linked`, or `failed` with the reason.
+#[tauri::command]
+async fn link_new_show(app: AppHandle, state: State<'_, App>, qr: bool) -> Res<LinkShow> {
+    pair_stop(&state);
+    if state.db().exists() {
+        return Err("There is already an account on this computer.".into());
+    }
+    let urls = relay_list_urls();
+    if urls.is_empty() {
+        return Err("This build doesn't know where to find relays, so it can't link. Restore with your 24 words instead.".into());
+    }
+    let link = veasna_core::net::NewDeviceLink::open(&urls, qr).await.map_err(pair_error)?;
+    let code = link.code.display().to_string();
+    let qr_svg = if qr {
+        use base64::Engine;
+        let svg = qr::svg(&code)?;
+        Some(format!("data:image/svg+xml;base64,{}", base64::engine::general_purpose::STANDARD.encode(svg)))
+    } else {
+        None
+    };
+    let task = tauri::async_runtime::spawn(async move {
+        let name = format!("Veasna Lite on {}", settings::os_name());
+        let app_name = format!("veasna-desktop/{}", env!("CARGO_PKG_VERSION"));
+        let h = app.clone();
+        let r = link
+            .finish(&name, &app_name, move |sas| {
+                let _ = h.emit(
+                    "link",
+                    LinkEvent { kind: "check", check: Some(check_of(sas)), error: String::new() },
+                );
+            })
+            .await;
+        let ev = match r {
+            Ok(linked) => match finish_link(&app, linked).await {
+                Ok(()) => LinkEvent { kind: "linked", check: None, error: String::new() },
+                Err(e) => LinkEvent { kind: "failed", check: None, error: e },
+            },
+            Err(e) => LinkEvent { kind: "failed", check: None, error: pair_error(e) },
+        };
+        let _ = app.emit("link", ev);
+    });
+    *state.pairing.lock().unwrap_or_else(|p| p.into_inner()) = Some(task);
+    Ok(LinkShow { code, qr_svg })
+}
+
+#[derive(Clone, Serialize)]
+struct LinkEvent {
+    kind: &'static str,
+    check: Option<Check>,
+    error: String,
+}
+
+/// Keeps the account the other device gave and starts.
+async fn finish_link(app: &AppHandle, linked: veasna_core::net::Linked) -> Res<()> {
+    let state = app.state::<App>();
+    let store = new_store(&state)?;
+    let mut core = match Core::from_link(store, &linked.grant, linked.dev, now()) {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = std::fs::remove_file(state.db());
+            vault::forget(&state.data);
+            return Err(plain(e));
+        }
+    };
+    let _ = core.offer_relay_list(&linked.relay_list_json, now());
+    // The 24 words are already backed up on the other device's account.
+    let mut s = Settings::load(&state.data);
+    s.backed_up = true;
+    s.save(&state.data)?;
+    start(app, &state, core).await
+}
+
+/// Stops showing the link code.
+#[tauri::command]
+async fn link_new_cancel(state: State<'_, App>) -> Res<()> {
+    pair_stop(&state);
+    Ok(())
 }
 
 /// Where this account stands with the loopback test contact: `add`, `pending`, `contact`,
@@ -850,11 +1046,18 @@ pub fn run() {
                 node: Mutex::new(None),
                 key_home: std::sync::Mutex::new(None),
                 pairing: std::sync::Mutex::new(None),
+                link_offer: Mutex::new(None),
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             status,
+            own_devices,
+            link_join,
+            link_approve,
+            link_decline,
+            link_new_show,
+            link_new_cancel,
             open_account,
             create_account,
             restore_account,
@@ -901,6 +1104,13 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn link_check_names_every_picture() {
+        let c = check_of([0, 1, 62, 63]);
+        assert_eq!(c.emoji, ["🐶", "🐱", "⚓", "🎧"]);
+        assert_eq!(c.names, ["dog", "cat", "anchor", "headphones"]);
+    }
 
     #[test]
     fn notifications_hide_the_text_unless_allowed() {

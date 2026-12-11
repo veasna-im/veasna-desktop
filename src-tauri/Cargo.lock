@@ -6397,7 +6397,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 [[package]]
 name = "veasna-core"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=fb8e518f6e39416fdcf959f616d22ba8c75fd659#fb8e518f6e39416fdcf959f616d22ba8c75fd659"
+source = "git+https://github.com/veasna-im/veasna-core?rev=6ebb3a6774897465c1a3aab43ebcc606e0bbb54a#6ebb3a6774897465c1a3aab43ebcc606e0bbb54a"
 dependencies = [
  "hex",
  "iroh",
@@ -6445,7 +6445,7 @@ dependencies = [
 [[package]]
 name = "veasna-proto"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=fb8e518f6e39416fdcf959f616d22ba8c75fd659#fb8e518f6e39416fdcf959f616d22ba8c75fd659"
+source = "git+https://github.com/veasna-im/veasna-core?rev=6ebb3a6774897465c1a3aab43ebcc606e0bbb54a#6ebb3a6774897465c1a3aab43ebcc606e0bbb54a"
 dependencies = [
  "base64 0.22.1",
  "bip39",
