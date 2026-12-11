@@ -55,8 +55,11 @@ export interface Settings {
   backed_up: boolean;
 }
 
+export type LoopbackState = "add" | "pending" | "contact" | "blocked" | "own";
+
 export interface CoreEvent {
-  kind: "request" | "accepted" | "message" | "updated" | "file" | "refresh";
+  /** `paired` / `pair_failed`: the code this device showed was used, or ran out. */
+  kind: "request" | "accepted" | "message" | "updated" | "file" | "refresh" | "paired" | "pair_failed";
   contact_hex: string;
   id: number;
 }
@@ -76,6 +79,17 @@ export const api = {
   contacts: () => invoke<Contact[]>("contacts"),
   myLink: () => invoke<string>("my_link"),
   addContact: (link: string, note: string) => invoke<string>("add_contact", { link, note }),
+  /** My contact link as an SVG QR code. */
+  myQr: () => invoke<string>("my_qr"),
+  /** The text of the QR code in a picture file. */
+  scanPicture: (path: string) => invoke<string>("scan_picture", { path }),
+  /** Makes an 8-digit pairing code; the result comes as a `paired` or `pair_failed` event. */
+  pairShow: () => invoke<string>("pair_show"),
+  pairCancel: () => invoke<void>("pair_cancel"),
+  /** Pairs with the other device's code. Returns the new contact. */
+  pairJoin: (code: string) => invoke<string>("pair_join", { code }),
+  loopbackState: () => invoke<LoopbackState>("loopback_state"),
+  addLoopback: () => invoke<string>("add_loopback"),
   acceptContact: (rootHex: string) => invoke<void>("accept_contact", { rootHex }),
   blockContact: (rootHex: string) => invoke<void>("block_contact", { rootHex }),
   messages: (rootHex: string, limit = 200) => invoke<Message[]>("messages", { rootHex, limit }),
@@ -90,4 +104,6 @@ export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   onEvent: (f: (e: CoreEvent) => void): Promise<UnlistenFn> => listen<CoreEvent>("core", (e) => f(e.payload)),
+  /** Why the code this device showed didn't work, in plain words. */
+  onPairError: (f: (why: string) => void): Promise<UnlistenFn> => listen<string>("pair_error", (e) => f(e.payload)),
 };

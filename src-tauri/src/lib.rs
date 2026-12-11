@@ -1,6 +1,7 @@
 //! Veasna Lite for desktops: Tauri commands over `veasna-core`. The window holds no keys and no
 //! protocol logic: it asks these commands and renders what they return (AGENTS.md rule 1).
 
+mod qr;
 mod settings;
 mod vault;
 mod words;
@@ -58,6 +59,8 @@ pub struct App {
     data: PathBuf,
     node: Mutex<Option<Arc<Node>>>,
     key_home: std::sync::Mutex<Option<vault::KeyHome>>,
+    /// The code this device shows and waits on, if any.
+    pairing: std::sync::Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
 }
 
 impl App {
@@ -84,7 +87,20 @@ fn net_config(data: &Path) -> Res<NetConfig> {
         beacon: s.lan,
         mailboxes: s.mailbox_addrs(),
         device_name: format!("Veasna Lite on {}", settings::os_name()),
+        relay_list_urls: relay_list_urls(),
     })
+}
+
+/// Where the first signed relay list comes from (PROTOCOL §10). Builds name these at build time
+/// (`VEASNA_RELAY_LIST_URLS`, comma-separated), so no relay host is written into the source; the
+/// same variable at run time overrides it. Once the app has a list, it fetches from the relays in
+/// it, and peers pass newer lists on.
+fn relay_list_urls() -> Vec<String> {
+    let from = std::env::var("VEASNA_RELAY_LIST_URLS")
+        .ok()
+        .or_else(|| option_env!("VEASNA_RELAY_LIST_URLS").map(str::to_string))
+        .unwrap_or_default();
+    from.split(',').map(str::trim).filter(|u| u.starts_with("https://")).map(str::to_string).collect()
 }
 
 /// Starts the device for an open account and forwards its events to the window.
@@ -97,6 +113,25 @@ async fn start(app: &AppHandle, state: &App, core: Core) -> Res<()> {
     tauri::async_runtime::spawn(async move {
         loop {
             match rx.recv().await {
+                Ok(Event::RelaysChanged) => {
+                    // A newer relay list: start again with its relays (after any pairing ends).
+                    let busy = handle
+                        .state::<App>()
+                        .pairing
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .as_ref()
+                        .is_some_and(|t| !t.inner().is_finished());
+                    if !busy {
+                        let h = handle.clone();
+                        tauri::async_runtime::spawn(async move {
+                            if let Err(e) = restart(&h, &h.state::<App>()).await {
+                                tracing::warn!("restart with the new relay list: {e}");
+                            }
+                        });
+                        break;
+                    }
+                }
                 Ok(ev) => {
                     if let Some(ui) = UiEvent::of(ev) {
                         let _ = handle.emit("core", ui);
@@ -117,7 +152,8 @@ async fn start(app: &AppHandle, state: &App, core: Core) -> Res<()> {
 /// One change for the window: it reloads what it shows for that contact.
 #[derive(Clone, Debug, Serialize)]
 struct UiEvent {
-    /// `request`, `accepted`, `message`, `updated`, `file` or `refresh`.
+    /// `request`, `accepted`, `message`, `updated`, `file`, `refresh`, or for a code this device
+    /// showed: `paired` (with the new contact) or `pair_failed`.
     kind: &'static str,
     contact_hex: String,
     /// The message id, for `message` and `file`.
@@ -132,7 +168,7 @@ impl UiEvent {
             Event::MessageAdded { contact_hex, message_id } => ("message", contact_hex, message_id),
             Event::MessageUpdated { contact_hex, .. } => ("updated", contact_hex, 0),
             Event::FileReady { contact_hex, message_id } => ("file", contact_hex, message_id),
-            Event::Duplicate | Event::Ignored => return None,
+            Event::Duplicate | Event::Ignored | Event::RelaysChanged => return None,
         };
         Some(Self { kind, contact_hex, id })
     }
@@ -338,6 +374,94 @@ async fn block_contact(state: State<'_, App>, root_hex: String) -> Res<()> {
     Ok(())
 }
 
+/// My contact link as a QR code, an SVG picture in a data URL, for someone to scan.
+#[tauri::command]
+async fn my_qr(state: State<'_, App>) -> Res<String> {
+    use base64::Engine;
+    let svg = qr::svg(&my_link(state).await?)?;
+    Ok(format!("data:image/svg+xml;base64,{}", base64::engine::general_purpose::STANDARD.encode(svg)))
+}
+
+/// Reads a QR code from a picture the person picked. Returns the text in it.
+#[tauri::command]
+async fn scan_picture(path: String) -> Res<String> {
+    tauri::async_runtime::spawn_blocking(move || qr::read_file(Path::new(&path)))
+        .await
+        .map_err(|_| "Could not read that picture.".to_string())?
+}
+
+/// Network failures while pairing, in plain words.
+fn pair_error(e: veasna_core::net::NetError) -> String {
+    use veasna_core::net::NetError as N;
+    match e {
+        N::Pairing(words) => words,
+        N::Timeout | N::Connect(_) | N::Io(_) => {
+            "Couldn't reach the pairing service. Check the internet connection and try again.".into()
+        }
+        N::Refused(why) if why.contains("rate") => {
+            "Too many codes in a short time. Wait a few minutes.".into()
+        }
+        other => format!("Pairing didn't work: {other}."),
+    }
+}
+
+/// Makes an 8-digit pairing code and waits for the other device in the background (up to 3
+/// minutes). The window hears `paired` or `pair_failed`.
+#[tauri::command]
+async fn pair_show(app: AppHandle, state: State<'_, App>) -> Res<String> {
+    pair_stop(&state);
+    let node = state.node().await?;
+    let p = node.pair_open().await.map_err(pair_error)?;
+    let code = p.code.display();
+    let task = tauri::async_runtime::spawn(async move {
+        let ui = match node.pair_wait(p).await {
+            Ok(root) => UiEvent { kind: "paired", contact_hex: hex::encode(root), id: 0 },
+            Err(e) => {
+                let _ = app.emit("pair_error", pair_error(e));
+                UiEvent { kind: "pair_failed", contact_hex: String::new(), id: 0 }
+            }
+        };
+        let _ = app.emit("core", ui);
+    });
+    *state.pairing.lock().unwrap_or_else(|p| p.into_inner()) = Some(task);
+    Ok(code)
+}
+
+fn pair_stop(state: &App) {
+    if let Some(t) = state.pairing.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        t.abort();
+    }
+}
+
+/// Stops waiting on the code this device showed.
+#[tauri::command]
+async fn pair_cancel(state: State<'_, App>) -> Res<()> {
+    pair_stop(&state);
+    Ok(())
+}
+
+/// Pairs with a code the other device shows. Returns the new contact.
+#[tauri::command]
+async fn pair_join(state: State<'_, App>, code: String) -> Res<String> {
+    let node = state.node().await?;
+    let root = node.pair_join(code.trim()).await.map_err(pair_error)?;
+    Ok(hex::encode(root))
+}
+
+/// Where this account stands with the loopback test contact: `add`, `pending`, `contact`,
+/// `blocked` or `own`.
+#[tauri::command]
+async fn loopback_state(state: State<'_, App>) -> Res<veasna_core::loopback::State> {
+    state.node().await?.core().loopback_state().map_err(plain)
+}
+
+/// Asks the loopback test contact to chat. Returns her contact.
+#[tauri::command]
+async fn add_loopback(state: State<'_, App>) -> Res<String> {
+    let root = state.node().await?.add_loopback().map_err(plain)?;
+    Ok(hex::encode(root))
+}
+
 // ---------------------------------------------------------------------------------------------
 // Messages
 
@@ -481,15 +605,26 @@ async fn set_settings(app: AppHandle, state: State<'_, App>, settings: Settings)
     s.lan = settings.lan;
     s.check()?;
     s.save(&state.data)?;
-    let old = state.node.lock().await.take();
-    if let Some(node) = old {
-        node.shutdown().await;
-        drop(node);
-        let (key, _) = vault::load(&state.data)?;
-        let store = Store::open(&state.db().to_string_lossy(), &key).map_err(plain)?;
-        start(&app, &state, Core::load(store).map_err(plain)?).await?;
-    }
-    Ok(())
+    restart(&app, &state).await
+}
+
+/// Stops the running device, if any, and starts it again with the current settings. Boxed: a
+/// running device restarts itself when a newer relay list arrives.
+fn restart<'a>(
+    app: &'a AppHandle,
+    state: &'a App,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Res<()>> + Send + 'a>> {
+    Box::pin(async move {
+        let old = state.node.lock().await.take();
+        if let Some(node) = old {
+            node.shutdown().await;
+            drop(node);
+            let (key, _) = vault::load(&state.data)?;
+            let store = Store::open(&state.db().to_string_lossy(), &key).map_err(plain)?;
+            start(app, state, Core::load(store).map_err(plain)?).await?;
+        }
+        Ok(())
+    })
 }
 
 pub fn run() {
@@ -508,7 +643,12 @@ pub fn run() {
                 None => app.path().app_data_dir()?,
             };
             std::fs::create_dir_all(&data)?;
-            app.manage(App { data, node: Mutex::new(None), key_home: std::sync::Mutex::new(None) });
+            app.manage(App {
+                data,
+                node: Mutex::new(None),
+                key_home: std::sync::Mutex::new(None),
+                pairing: std::sync::Mutex::new(None),
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -521,6 +661,13 @@ pub fn run() {
             contacts,
             my_link,
             add_contact,
+            my_qr,
+            scan_picture,
+            pair_show,
+            pair_cancel,
+            pair_join,
+            loopback_state,
+            add_loopback,
             accept_contact,
             block_contact,
             messages,

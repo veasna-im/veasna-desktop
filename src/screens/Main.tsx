@@ -10,6 +10,9 @@ type View = { kind: "chat"; root: string } | { kind: "add" } | { kind: "settings
 
 export function Main(props: { status: Status; refreshStatus: () => void }) {
   const [contacts, { refetch }] = createResource(api.contacts);
+  const [loopback, { refetch: refetchLoopback }] = createResource(api.loopbackState);
+  const [hideLoopback, setHideLoopback] = createSignal(localStorage.getItem("hide-loopback") === "1");
+  const [loopbackError, setLoopbackError] = createSignal("");
   const [view, setView] = createSignal<View>({ kind: "none" });
   const [tick, setTick] = createSignal(0);
   const [announce, setAnnounce] = createSignal("");
@@ -17,6 +20,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
   onMount(async () => {
     const stop = await api.onEvent((e) => {
       refetch();
+      refetchLoopback();
       setTick((t) => t + 1);
       const who = contacts()?.find((c) => c.root_hex === e.contact_hex)?.name ?? "Someone";
       if (e.kind === "request") setAnnounce(`${who} wants to chat with you.`);
@@ -24,6 +28,22 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
     });
     onCleanup(stop);
   });
+
+  const addLoopback = async () => {
+    setLoopbackError("");
+    try {
+      const root = await api.addLoopback();
+      refetch();
+      refetchLoopback();
+      setView({ kind: "chat", root });
+    } catch (err) {
+      setLoopbackError(errorText(err));
+    }
+  };
+  const dismissLoopback = () => {
+    localStorage.setItem("hide-loopback", "1");
+    setHideLoopback(true);
+  };
 
   const byState = (s: Contact["state"]) => (contacts() ?? []).filter((c) => c.state === s);
   const sorted = () =>
@@ -48,12 +68,29 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
           </div>
         </header>
         <Show when={!props.status.backed_up}>
-          <p class="warning status-line" style={{ margin: "0 8px 8px" }}>
-            You haven't backed up your 24 words.{" "}
+          <div class="banner warning-banner" role="note">
+            <p>You haven't backed up your 24 words.</p>
             <button class="link" onClick={() => setView({ kind: "settings" })}>
               Back up now
             </button>
-          </p>
+          </div>
+        </Show>
+        <Show when={loopback() === "add" && !hideLoopback()}>
+          <section class="banner try-card" aria-labelledby="try-title">
+            <h2 id="try-title">Try it out with Jassica</h2>
+            <p>Jassica is a test contact. She accepts your request and sends back every message, so you can check that everything works.</p>
+            <Show when={loopbackError()}>
+              <p class="error" role="alert">
+                {loopbackError()}
+              </p>
+            </Show>
+            <div class="row">
+              <button class="primary" onClick={addLoopback}>
+                Add Jassica
+              </button>
+              <button onClick={dismissLoopback}>Not now</button>
+            </div>
+          </section>
         </Show>
         <div class="list" role="presentation">
           <Group title="Wants to chat" items={byState("requested_in")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => c.note || "New contact request"} />
@@ -62,6 +99,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
           <Show when={contacts() && contacts()!.length === 0}>
             <div class="empty">
               <p>No contacts yet.</p>
+              <p class="hint">Pair with a code, scan a QR code or swap links.</p>
               <button class="primary" onClick={() => setView({ kind: "add" })}>
                 Add a contact
               </button>

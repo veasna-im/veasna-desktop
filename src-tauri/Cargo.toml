@@ -18,12 +18,12 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-veasna-core = { git = "https://github.com/veasna-im/veasna-core", rev = "3d55b886de6daa2aa9d8ff19409d7f5b9df9ed78" }
-veasna-proto = { git = "https://github.com/veasna-im/veasna-core", rev = "3d55b886de6daa2aa9d8ff19409d7f5b9df9ed78" }
+veasna-core = { git = "https://github.com/veasna-im/veasna-core", rev = "2115bbe34d6f400652ac3e35e7082fe615778e73" }
+veasna-proto = { git = "https://github.com/veasna-im/veasna-core", rev = "2115bbe34d6f400652ac3e35e7082fe615778e73" }
 iroh = { version = "1.6", default-features = false, features = ["tls-ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync", "time"] }
+tokio = { version = "1", features = ["sync", "time", "macros"] }
 hex = "0.4"
 base64 = "0.22"
 zeroize = "1"
@@ -31,6 +31,9 @@ rand_core = { version = "0.6", features = ["getrandom"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+qrcode = { version = "0.15.0", default-features = false, features = ["svg", "image"] }
+rqrr = "0.11.0"
+image = { version = "0.25.9", default-features = false, features = ["png", "jpeg"] }
 
 [dev-dependencies]
 tempfile = "3"

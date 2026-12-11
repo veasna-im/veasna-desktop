@@ -4,10 +4,11 @@
 computer talks straight to your contacts' devices. Built on
 [veasna-core](https://github.com/veasna-im/veasna-core).
 
-> **Status: first working build (not released yet).** You can create or restore an account, add
-> contacts by link, chat, send files and pictures, and keep messages on a relay while you're
-> offline. Linking devices, QR codes, pairing codes, notifications and signed installers come next
-> (milestone M4 of the [core roadmap](https://github.com/veasna-im/veasna-core/blob/main/ROADMAP.md)).
+> **Status: test builds.** You can create or restore an account, add contacts with an 8-digit
+> pairing code, a QR code or a link, try it with the test contact Jassica, chat, send files and
+> pictures, and get messages that arrived while you were offline. Linking devices, notifications
+> and signed installers come next (milestone M4 of the
+> [core roadmap](https://github.com/veasna-im/veasna-core/blob/main/ROADMAP.md)).
 
 <p>
   <img src="docs/screenshots/chat-light.png" width="420" alt="A chat in light mode: a photo, a reply and delivered ticks">
@@ -54,6 +55,15 @@ npm install
 npm run tauri dev      # run with live reload
 npm run tauri build    # make an installer for this computer
 ```
+
+### Relays
+
+The app learns its relays from the signed relay list (PROTOCOL §10 in veasna-core); no relay
+address is written in this repository. Builds take the first place to fetch that list from
+`VEASNA_RELAY_LIST_URLS` (comma-separated `https://…/relays.json`), read at build time; the release
+workflow sets it from the repository variable of the same name. The same variable at run time
+overrides it. A build without it still finds the list from any contact it reaches. Lists are only
+used when the official key signed them.
 
 Checks, the same as CI:
 

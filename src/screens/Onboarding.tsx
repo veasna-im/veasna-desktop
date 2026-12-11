@@ -18,17 +18,22 @@ export function Onboarding(props: { done: () => void }) {
             {(w) => <Backup words={w()} done={props.done} />}
           </Match>
           <Match when={step() === "welcome"}>
-            <img class="logo" src={mark} alt="" />
-            <h1>Welcome to Veasna Lite</h1>
-            <p>
-              A private messenger with no server in the middle. Your messages go straight from your computer to the
-              people you write to, encrypted on the way.
-            </p>
-            <div class="stack">
-              <button class="primary" onClick={() => setStep("create")}>
-                Create a new account
-              </button>
-              <button onClick={() => setStep("restore")}>I have my 24 words</button>
+            <div class="welcome">
+              <img class="logo" src={mark} alt="" />
+              <h1>Welcome to Veasna Lite</h1>
+              <p class="lead">
+                A private messenger with no server in the middle. Your messages go straight from your computer to the
+                people you write to, encrypted on the way.
+              </p>
+              <div class="button-stack">
+                <button class="primary large" onClick={() => setStep("create")}>
+                  Create a new account
+                </button>
+                <button class="large" onClick={() => setStep("restore")}>
+                  Restore with my 24 words
+                </button>
+              </div>
+              <p class="hint">Restoring brings back your account and contacts from another computer.</p>
             </div>
           </Match>
           <Match when={step() === "create"}>
@@ -62,6 +67,7 @@ function Create(props: { back: () => void; created: (w: string[]) => void }) {
   return (
     <form onSubmit={submit}>
       <h1>Create your account</h1>
+      <p class="lead">It takes a moment. Nothing is sent anywhere until you add a contact.</p>
       <div class="field">
         <label for="name">Your name</label>
         <input
@@ -83,7 +89,7 @@ function Create(props: { back: () => void; created: (w: string[]) => void }) {
           {error()}
         </p>
       </Show>
-      <div class="row">
+      <div class="form-actions">
         <button type="button" onClick={() => props.back()}>
           Back
         </button>
@@ -135,7 +141,7 @@ export function Backup(props: { words: string[]; done: () => void; later?: boole
               )}
             </For>
           </ol>
-          <div class="row">
+          <div class="form-actions" classList={{ end: !props.later }}>
             <Show when={props.later}>
               <button onClick={() => props.done()}>Close</button>
             </Show>
@@ -162,7 +168,7 @@ export function Backup(props: { words: string[]; done: () => void; later?: boole
             {error()}
           </p>
         </Show>
-        <div class="row">
+        <div class="form-actions">
           <button type="button" onClick={() => setChecking(false)}>
             Show the words again
           </button>
@@ -198,6 +204,7 @@ function Restore(props: { back: () => void; done: () => void }) {
   return (
     <form onSubmit={submit}>
       <h1>Restore your account</h1>
+      <p class="lead">Type the 24 words you wrote down when you made your account.</p>
       <div class="field">
         <label for="phrase">Your 24 words</label>
         <textarea
@@ -219,7 +226,7 @@ function Restore(props: { back: () => void; done: () => void }) {
         <input id="rname" type="text" maxLength={64} value={name()} onInput={(e) => setName(e.currentTarget.value)} />
         <p class="hint">Your contacts see this name.</p>
       </div>
-      <p class="hint">
+      <p class="notice">
         Messages from before are not on this computer yet. New ones arrive here from now on.
       </p>
       <Show when={error()}>
@@ -227,7 +234,7 @@ function Restore(props: { back: () => void; done: () => void }) {
           {error()}
         </p>
       </Show>
-      <div class="row">
+      <div class="form-actions">
         <button type="button" onClick={() => props.back()}>
           Back
         </button>
