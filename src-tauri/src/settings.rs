@@ -21,6 +21,8 @@ pub struct Settings {
     pub notify: bool,
     /// Put the message text in those notifications (off: only who wrote).
     pub notify_text: bool,
+    /// What devices linked from here are called, by signing key (hex). Only shown here.
+    pub device_names: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -32,6 +34,7 @@ impl Default for Settings {
             backed_up: false,
             notify: true,
             notify_text: false,
+            device_names: Default::default(),
         }
     }
 }

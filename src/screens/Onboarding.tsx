@@ -3,8 +3,9 @@ import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { api, errorText } from "../api";
 import { sameWord, wordsToCheck } from "../lib/format";
 import mark from "../../brand/mark.svg";
+import { LinkThisComputer } from "./Devices";
 
-type Step = "welcome" | "create" | "restore";
+type Step = "welcome" | "create" | "restore" | "link";
 
 export function Onboarding(props: { done: () => void }) {
   const [step, setStep] = createSignal<Step>("welcome");
@@ -29,11 +30,16 @@ export function Onboarding(props: { done: () => void }) {
                 <button class="primary large" onClick={() => setStep("create")}>
                   Create a new account
                 </button>
+                <button class="large" onClick={() => setStep("link")}>
+                  Link to an account I have
+                </button>
                 <button class="large" onClick={() => setStep("restore")}>
                   Restore with my 24 words
                 </button>
               </div>
-              <p class="hint">Restoring brings back your account and contacts from another computer.</p>
+              <p class="hint">
+                Have Veasna Lite on another computer? Link this one to it. Lost it? Restore with your 24 words.
+              </p>
             </div>
           </Match>
           <Match when={step() === "create"}>
@@ -41,6 +47,9 @@ export function Onboarding(props: { done: () => void }) {
           </Match>
           <Match when={step() === "restore"}>
             <Restore back={() => setStep("welcome")} done={props.done} />
+          </Match>
+          <Match when={step() === "link"}>
+            <LinkThisComputer back={() => setStep("welcome")} done={props.done} />
           </Match>
         </Switch>
       </div>
@@ -227,7 +236,7 @@ function Restore(props: { back: () => void; done: () => void }) {
         <p class="hint">Your contacts see this name.</p>
       </div>
       <p class="notice">
-        Messages from before are not on this computer yet. New ones arrive here from now on.
+        Your contacts come back with your account. Older chats come over from your other devices while they are on.
       </p>
       <Show when={error()}>
         <p class="error" role="alert">

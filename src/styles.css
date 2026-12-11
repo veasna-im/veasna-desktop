@@ -1074,3 +1074,92 @@ label.check.pick:hover {
     stroke-width: 0.6;
   }
 }
+
+/* --- Own devices and linking (Settings → Your devices, onboarding) --- */
+.link-check {
+  list-style: none;
+  padding: 0;
+  margin: calc(var(--space) * 2) 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space);
+}
+
+.link-check li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: calc(var(--space) * 1.5) 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.link-check .emoji {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.link-check .name {
+  color: var(--text-2);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.steps {
+  margin: 0 0 calc(var(--space) * 2);
+  padding-left: calc(var(--space) * 3);
+  line-height: 1.6;
+}
+
+.link-code {
+  display: flex;
+  justify-content: center;
+  margin: calc(var(--space) * 2) 0;
+}
+
+.device-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.device-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px calc(var(--space) * 2);
+  padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
+}
+
+.device-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.device-name {
+  font-weight: 600;
+}
+
+.link-panel {
+  margin-top: calc(var(--space) * 2);
+  padding: calc(var(--space) * 2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.link-panel h4 {
+  margin: 0 0 var(--space);
+  font-size: 1.1rem;
+}
+
+.link-panel .link-check li {
+  background: var(--bg);
+}
+
+.link-panel .warning {
+  background: var(--bg);
+}

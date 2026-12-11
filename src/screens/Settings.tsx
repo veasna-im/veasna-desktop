@@ -4,6 +4,7 @@ import { api, errorText, type Person, type Settings, type Status } from "../api"
 import { open } from "@tauri-apps/plugin-dialog";
 import { Card } from "./Profile";
 import { Backup } from "./Onboarding";
+import { DevicesSection } from "./Devices";
 
 export function SettingsPage(props: { status: Status; tick: number; back: () => void; changed: () => void }) {
   const [settings, { refetch }] = createResource(api.getSettings);
@@ -80,6 +81,8 @@ export function SettingsPage(props: { status: Status; tick: number; back: () => 
                   </p>
                 </Show>
               </section>
+
+              <DevicesSection tick={props.tick} />
 
               <Show when={settings()}>{(s) => <Notifications settings={s()} />}</Show>
 

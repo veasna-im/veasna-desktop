@@ -103,6 +103,38 @@ export interface Connection {
   relay_list_seq: number | null;
 }
 
+export interface OwnDevice {
+  /** The device's signing key, hex. */
+  id: string;
+  /** What it was called when it was linked from this computer, if known. */
+  name: string;
+  this: boolean;
+  since_ms: number;
+}
+
+/** The 4 emoji both devices show while linking, and their names for screen readers. */
+export interface LinkCheck {
+  emoji: string[];
+  names: string[];
+}
+
+export interface LinkAsk {
+  device_name: string;
+  check: LinkCheck;
+}
+
+export interface LinkShow {
+  /** The 8 digits, or the veasna://link/… text of the QR code. */
+  code: string;
+  qr_svg: string | null;
+}
+
+export interface LinkEvent {
+  kind: "check" | "linked" | "failed";
+  check: LinkCheck | null;
+  error: string;
+}
+
 export type LoopbackState = "add" | "pending" | "contact" | "blocked" | "own";
 
 export interface CoreEvent {
@@ -117,6 +149,7 @@ export interface CoreEvent {
     | "profile"
     | "badges"
     | "refresh"
+    | "devices"
     | "paired"
     | "pair_failed";
   contact_hex: string;
@@ -148,6 +181,16 @@ export const api = {
   pairCancel: () => invoke<void>("pair_cancel"),
   /** Pairs with the other device's code. Returns the new contact. */
   pairJoin: (code: string) => invoke<string>("pair_join", { code }),
+  /** The devices of this account. */
+  ownDevices: () => invoke<OwnDevice[]>("own_devices"),
+  /** Joins the code a new device shows; returns who asks and the check. */
+  linkJoin: (code: string) => invoke<LinkAsk>("link_join", { code }),
+  linkApprove: () => invoke<void>("link_approve"),
+  linkDecline: () => invoke<void>("link_decline"),
+  /** No account here yet: show a code for a device that has one. Results come as `link` events. */
+  linkNewShow: (qr: boolean) => invoke<LinkShow>("link_new_show", { qr }),
+  linkNewCancel: () => invoke<void>("link_new_cancel"),
+  onLink: (f: (e: LinkEvent) => void): Promise<UnlistenFn> => listen<LinkEvent>("link", (e) => f(e.payload)),
   loopbackState: () => invoke<LoopbackState>("loopback_state"),
   addLoopback: () => invoke<string>("add_loopback"),
   acceptContact: (rootHex: string) => invoke<void>("accept_contact", { rootHex }),
