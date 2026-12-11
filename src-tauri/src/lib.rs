@@ -931,6 +931,104 @@ async fn refresh_person(state: State<'_, App>, root_hex: String) -> Res<veasna_c
     node.core().person(&root, now()).map_err(plain)
 }
 
+/// Relay failures for reputation actions, in plain words.
+fn rep_error(e: veasna_core::net::NetError) -> String {
+    use veasna_core::net::NetError as N;
+    match e {
+        N::Pairing(words) => words,
+        N::Timeout | N::Connect(_) | N::Io(_) => {
+            "Couldn't reach a relay. Check the internet connection and try again.".into()
+        }
+        N::Refused(why) if why.contains("no relay list") => {
+            "Veasna Lite hasn't reached a relay yet. Try again in a minute.".into()
+        }
+        other => format!("The relay couldn't do that now: {other}."),
+    }
+}
+
+/// Whether Endorse can be offered for a contact, and if not, why.
+#[tauri::command]
+async fn endorse_state(state: State<'_, App>, root_hex: String) -> Res<veasna_core::EndorseState> {
+    let node = state.node().await?;
+    let root = root_of(&root_hex)?;
+    node.core().endorse_state(&root, now()).map_err(plain)
+}
+
+/// Endorses a contact with an optional reason (up to 80 characters).
+#[tauri::command]
+async fn endorse(state: State<'_, App>, root_hex: String, reason: String) -> Res<()> {
+    let node = state.node().await?;
+    let root = root_of(&root_hex)?;
+    node.endorse(&root, &reason).await.map_err(rep_error)
+}
+
+/// What the relays know about you.
+#[derive(Serialize)]
+struct StandingView {
+    score: u32,
+    level: u8,
+    endorsements_left: Option<u32>,
+    can_endorse: bool,
+    name: Option<String>,
+    /// `first`, `change`, `repick` or "" (can't pick now).
+    may_pick: String,
+}
+
+/// Your standing, from a relay.
+#[tauri::command]
+async fn rep_standing(state: State<'_, App>) -> Res<StandingView> {
+    let node = state.node().await?;
+    let s = node.rep_standing().await.map_err(rep_error)?;
+    Ok(StandingView {
+        score: s.score,
+        level: s.level,
+        endorsements_left: s.endorsements_left,
+        can_endorse: s.can_endorse,
+        name: s.name,
+        may_pick: s.may_pick,
+    })
+}
+
+/// Endorsements you received.
+#[tauri::command]
+async fn endorsements(state: State<'_, App>) -> Res<Vec<EndorsementView>> {
+    let node = state.node().await?;
+    let c = node.core();
+    let names: std::collections::HashMap<String, String> =
+        c.contacts().map_err(plain)?.into_iter().map(|k| (k.root_hex, k.name)).collect();
+    Ok(c.endorsements_received()
+        .map_err(plain)?
+        .into_iter()
+        .map(|e| EndorsementView {
+            name: names.get(&e.endorser_hex).cloned().unwrap_or_default(),
+            root_hex: e.endorser_hex,
+            reason: e.reason,
+            issued_ms: e.issued_ms,
+        })
+        .collect())
+}
+
+#[derive(Serialize)]
+struct EndorsementView {
+    root_hex: String,
+    name: String,
+    reason: String,
+    issued_ms: i64,
+}
+
+/// Why a `@@name` can't be asked for at `level`, or "" when it can.
+#[tauri::command]
+fn name_problem(name: String, level: u8) -> String {
+    veasna_proto::rep::name_problem(&name, level).unwrap_or_default().to_string()
+}
+
+/// Picks your `@@name`. Returns it.
+#[tauri::command]
+async fn pick_name(state: State<'_, App>, name: String) -> Res<String> {
+    let node = state.node().await?;
+    node.pick_name(&name).await.map_err(rep_error)
+}
+
 /// A person's picture as a data URL (yours with an empty `root_hex`), if it is here.
 #[tauri::command]
 async fn avatar(state: State<'_, App>, root_hex: String) -> Res<Option<String>> {
@@ -1052,6 +1150,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             status,
+            endorse_state,
+            endorse,
+            rep_standing,
+            endorsements,
+            name_problem,
+            pick_name,
             own_devices,
             link_join,
             link_approve,

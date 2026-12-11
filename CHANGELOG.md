@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reputation: endorse a contact from their profile (after 3 days as contacts, with an optional reason), see who endorsed you and how many endorsements you have left in Settings, and pick or change your @@name there, with the rules shown as you type.
 - Link a second computer to your account: on the new one choose **Link to an account I have** and it shows a code or a QR code; on a computer that has the account, **Settings → Your devices → Link a new device** takes it. Both show the same 4 pictures, and the account moves over only after you say yes. Your contacts and chats then copy over by themselves, and they stay the same on all your devices. Settings lists your devices.
 - After restoring with the 24 words, older chats now come over from your other devices.
 - Notifications: new messages and contact requests show as system notifications while the window is in the background (who wrote only, unless you allow the text in Settings → Notifications); the unread count shows on the app icon.

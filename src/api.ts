@@ -58,6 +58,30 @@ export interface Reputation {
   expires_at_ms: number;
 }
 
+export type EndorseState =
+  | { state: "not_contact" }
+  | { state: "too_soon"; from_ms: number }
+  | { state: "done" }
+  | { state: "need_trusted" }
+  | { state: "yes" };
+
+export interface Standing {
+  score: number;
+  level: number;
+  endorsements_left: number | null;
+  can_endorse: boolean;
+  name: string | null;
+  /** "first", "change", "repick" or "" when you can't pick a name now. */
+  may_pick: string;
+}
+
+export interface ReceivedEndorsement {
+  root_hex: string;
+  name: string;
+  reason: string;
+  issued_ms: number;
+}
+
 export interface Person {
   root_hex: string;
   name: string;
@@ -212,6 +236,18 @@ export const api = {
   person: (rootHex: string) => invoke<Person>("person", { rootHex }),
   /** Same, after asking a relay for the latest reputation and badges. */
   refreshPerson: (rootHex: string) => invoke<Person>("refresh_person", { rootHex }),
+  /** Whether Endorse can be offered for a contact. */
+  endorseState: (rootHex: string) => invoke<EndorseState>("endorse_state", { rootHex }),
+  /** Endorses a contact; a relay takes it first. */
+  endorse: (rootHex: string, reason: string) => invoke<void>("endorse", { rootHex, reason }),
+  /** Your standing, from a relay. */
+  repStanding: () => invoke<Standing>("rep_standing"),
+  /** Endorsements you received. */
+  endorsements: () => invoke<ReceivedEndorsement[]>("endorsements"),
+  /** Why a @@name can't be asked for at a level, or "" when it can. */
+  nameProblem: (name: string, level: number) => invoke<string>("name_problem", { name, level }),
+  /** Asks for your @@name. Returns it. */
+  pickName: (name: string) => invoke<string>("pick_name", { name }),
   /** A picture as a data URL, if it is on this computer; an empty root means yours. */
   avatar: (rootHex: string) => invoke<string | null>("avatar", { rootHex }),
   /** `picture`: a file path to use, or "" to keep the current one. */

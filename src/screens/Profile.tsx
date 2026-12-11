@@ -5,6 +5,7 @@ import { badgesOf, BIT, levelHint } from "../lib/badges";
 import { grouped } from "../lib/format";
 import { Avatar } from "../ui/Avatar";
 import { Badges } from "../ui/Badges";
+import { EndorseSection } from "./Reputation";
 
 export function Profile(props: { root: string; tick: number; back: () => void; changed: () => void }) {
   // The stored view at once, then the relay's latest.
@@ -56,6 +57,7 @@ export function Profile(props: { root: string; tick: number; back: () => void; c
           {(p) => <Card p={p()} tick={props.tick} checking={checking()} />}
         </Show>
         <Show when={person() && !person()!.own}>
+          <EndorseSection root={props.root} name={person()!.name} tick={props.tick} />
           <section class="section" aria-labelledby="safety-title">
             <h3 id="safety-title">Safety number</h3>
             <p>
