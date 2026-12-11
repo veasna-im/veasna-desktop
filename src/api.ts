@@ -24,6 +24,8 @@ export interface Message {
   edited: boolean;
   deleted: boolean;
   delivered: boolean;
+  /** The other side read it (outgoing messages). */
+  read: boolean;
   /** [emoji, sender root hex] */
   reactions: [string, string][];
   file: FileInfo | null;
@@ -36,7 +38,37 @@ export interface Contact {
   note: string;
   fingerprint: string;
   safety_number: string;
+  /** Their messages you haven't read yet. */
+  unread: number;
+  /** Changes whenever their picture does; null when they have none. */
+  avatar: string | null;
+  /** Honour badge bits (see lib/badges.ts). */
+  badges: number;
   last: Message | null;
+}
+
+export interface Reputation {
+  score: number;
+  level: number;
+  level_name: string;
+  /** Without the @@; empty when they have none yet. */
+  username: string;
+  witnesses: number;
+  issued_at_ms: number;
+  expires_at_ms: number;
+}
+
+export interface Person {
+  root_hex: string;
+  name: string;
+  own: boolean;
+  fingerprint: string;
+  safety_number: string;
+  badges: number;
+  avatar: string | null;
+  avatar_ready: boolean;
+  reputation: Reputation | null;
+  profile_updated_ms: number;
 }
 
 export interface Status {
@@ -71,7 +103,18 @@ export type LoopbackState = "add" | "pending" | "contact" | "blocked" | "own";
 
 export interface CoreEvent {
   /** `paired` / `pair_failed`: the code this device showed was used, or ran out. */
-  kind: "request" | "accepted" | "message" | "updated" | "file" | "refresh" | "paired" | "pair_failed";
+  kind:
+    | "request"
+    | "accepted"
+    | "message"
+    | "updated"
+    | "file"
+    | "read"
+    | "profile"
+    | "badges"
+    | "refresh"
+    | "paired"
+    | "pair_failed";
   contact_hex: string;
   id: number;
 }
@@ -114,6 +157,19 @@ export const api = {
   sendFile: (rootHex: string, path: string) => invoke<Message>("send_file", { rootHex, path }),
   saveFile: (messageId: number, path: string) => invoke<void>("save_file", { messageId, path }),
   picture: (messageId: number) => invoke<string | null>("picture", { messageId }),
+  /** Call while the chat is on screen and the window visible. */
+  markRead: (rootHex: string) => invoke<void>("mark_read", { rootHex }),
+  /** Sends a message (its text or file) on to these contacts. Returns how many got it. */
+  forward: (messageId: number, to: string[]) => invoke<number>("forward", { messageId, to }),
+  /** A contact's profile view; an empty root means yourself. */
+  person: (rootHex: string) => invoke<Person>("person", { rootHex }),
+  /** Same, after asking a relay for the latest reputation and badges. */
+  refreshPerson: (rootHex: string) => invoke<Person>("refresh_person", { rootHex }),
+  /** A picture as a data URL, if it is on this computer; an empty root means yours. */
+  avatar: (rootHex: string) => invoke<string | null>("avatar", { rootHex }),
+  /** `picture`: a file path to use, or "" to keep the current one. */
+  setProfile: (name: string, picture: string, remove: boolean) =>
+    invoke<Person>("set_profile", { name, picture, remove }),
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   onEvent: (f: (e: CoreEvent) => void): Promise<UnlistenFn> => listen<CoreEvent>("core", (e) => f(e.payload)),

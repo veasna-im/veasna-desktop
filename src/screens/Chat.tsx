@@ -1,19 +1,30 @@
 // One chat: its messages, and the composer. A pending request shows accept / block instead.
-import { createEffect, createResource, createSignal, For, on, Show } from "solid-js";
+import { createEffect, createResource, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api, errorText, type Contact, type Message } from "../api";
-import { grouped, humanSize, messageTime } from "../lib/format";
+import { humanSize, messageTime } from "../lib/format";
+import { Avatar } from "../ui/Avatar";
+import { Badges } from "../ui/Badges";
+import { StatusIcon, tickOf } from "../ui/StatusIcon";
+import { Forward } from "./Forward";
 
 const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏"];
 
-export function Chat(props: { contact: Contact; tick: number; back: () => void; changed: () => void }) {
+export function Chat(props: {
+  contact: Contact;
+  contacts: Contact[];
+  tick: number;
+  back: () => void;
+  changed: () => void;
+  openProfile: () => void;
+}) {
   const root = () => props.contact.root_hex;
   const [messages, { refetch }] = createResource(root, (r) => api.messages(r));
   const [text, setText] = createSignal("");
   const [replyTo, setReplyTo] = createSignal<Message | null>(null);
   const [editing, setEditing] = createSignal<Message | null>(null);
   const [error, setError] = createSignal("");
-  const [showSafety, setShowSafety] = createSignal(false);
+  const [forwarding, setForwarding] = createSignal<Message | null>(null);
   // The message whose actions (reply, react, edit, delete) are open.
   const [actionsFor, setActionsFor] = createSignal<number | null>(null);
   let list: HTMLOListElement | undefined;
@@ -31,9 +42,28 @@ export function Chat(props: { contact: Contact; tick: number; back: () => void; 
       setReplyTo(null);
       setEditing(null);
       setError("");
-      setShowSafety(false);
+      setForwarding(null);
     }),
   );
+
+  // Read marks (PROTOCOL §4.5): only while this chat is on screen and the window is in front.
+  const markRead = () => {
+    if (props.contact.state !== "approved" || document.visibilityState !== "visible" || !document.hasFocus()) return;
+    if (!messages()?.some((m) => !m.outgoing)) return;
+    api.markRead(root()).then(
+      () => props.changed(),
+      () => {},
+    );
+  };
+  createEffect(on(messages, () => markRead(), { defer: true }));
+  onMount(() => {
+    window.addEventListener("focus", markRead);
+    document.addEventListener("visibilitychange", markRead);
+    onCleanup(() => {
+      window.removeEventListener("focus", markRead);
+      document.removeEventListener("visibilitychange", markRead);
+    });
+  });
 
   function toBottom() {
     if (list) list.scrollTop = list.scrollHeight;
@@ -88,21 +118,17 @@ export function Chat(props: { contact: Contact; tick: number; back: () => void; 
           <button class="icon" aria-label="Back to chats" onClick={() => props.back()}>
             ←
           </button>
-          <h2>{props.contact.name || "Unnamed"}</h2>
+          <button class="who" onClick={() => props.openProfile()} title="View profile">
+            <Avatar root={root()} sha={props.contact.avatar} name={props.contact.name} tick={props.tick} />
+            <span class="who-text">
+              <h2>{props.contact.name || "Unnamed"}</h2>
+              <span class="visually-hidden">View profile</span>
+            </span>
+          </button>
+          <Badges bits={props.contact.badges} />
         </div>
-        <button onClick={() => setShowSafety(!showSafety())} aria-expanded={showSafety()}>
-          Safety number
-        </button>
+        <button onClick={() => props.openProfile()}>Profile</button>
       </header>
-      <Show when={showSafety()}>
-        <div class="page" style={{ "padding-bottom": "0" }}>
-          <p>
-            To be sure you are writing to the right person, compare this number with the one they see for you, in person
-            or on a call.
-          </p>
-          <p class="mono">{grouped(props.contact.safety_number)}</p>
-        </div>
-      </Show>
 
       <Show when={props.contact.state === "requested_in"}>
         <div class="empty">
@@ -161,7 +187,7 @@ export function Chat(props: { contact: Contact; tick: number; back: () => void; 
                   </Show>
                   <time datetime={new Date(m.hlc_ms).toISOString()}>{messageTime(m.hlc_ms)}</time>
                   <Show when={m.outgoing}>
-                    <span>{m.delivered ? "✓✓ Delivered" : "✓ Sent"}</span>
+                    <StatusIcon state={tickOf(m)} />
                   </Show>
                   <Show when={!m.deleted}>
                     <button
@@ -186,6 +212,7 @@ export function Chat(props: { contact: Contact; tick: number; back: () => void; 
                         </button>
                       )}
                     </For>
+                    <button onClick={() => { setActionsFor(null); setForwarding(m); }}>Forward</button>
                     <Show when={m.outgoing && !m.file}>
                       <button onClick={() => { setReplyTo(null); setEditing(m); setText(m.text); setActionsFor(null); box?.focus(); }}>Edit</button>
                     </Show>
@@ -200,6 +227,18 @@ export function Chat(props: { contact: Contact; tick: number; back: () => void; 
             )}
           </For>
         </ol>
+        <Show when={forwarding()}>
+          {(m) => (
+            <Forward
+              message={m()}
+              contacts={props.contacts}
+              close={(sent) => {
+                setForwarding(null);
+                if (sent) props.changed();
+              }}
+            />
+          )}
+        </Show>
         <Show when={replyTo() || editing()}>
           <div class="replying">
             <span>

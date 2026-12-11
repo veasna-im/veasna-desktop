@@ -1,6 +1,7 @@
 //! Veasna Lite for desktops: Tauri commands over `veasna-core`. The window holds no keys and no
 //! protocol logic: it asks these commands and renders what they return (AGENTS.md rule 1).
 
+mod avatar;
 mod qr;
 mod settings;
 mod vault;
@@ -32,6 +33,10 @@ fn plain(e: veasna_core::Error) -> String {
         E::NotAContact => "You can write to this person once they accept your request.".into(),
         E::Blocked => "You blocked this person.".into(),
         E::Invalid(what) if what.contains("empty") => "Write something first.".into(),
+        E::Invalid(what) if what.contains("name") => "Use a shorter name.".into(),
+        E::Invalid(what) if what.contains("picture") => {
+            "That picture can't be used. Pick a JPEG, PNG or WebP picture.".into()
+        }
         E::Invalid(what) if what.contains("large") || what.contains("long") => {
             "That is too big to send. Files can be up to 64 MB.".into()
         }
@@ -152,7 +157,7 @@ async fn start(app: &AppHandle, state: &App, core: Core) -> Res<()> {
 /// One change for the window: it reloads what it shows for that contact.
 #[derive(Clone, Debug, Serialize)]
 struct UiEvent {
-    /// `request`, `accepted`, `message`, `updated`, `file`, `refresh`, or for a code this device
+    /// `request`, `accepted`, `message`, `updated`, `file`, `read`, `profile`, `badges`, `refresh`, or for a code this device
     /// showed: `paired` (with the new contact) or `pair_failed`.
     kind: &'static str,
     contact_hex: String,
@@ -168,6 +173,9 @@ impl UiEvent {
             Event::MessageAdded { contact_hex, message_id } => ("message", contact_hex, message_id),
             Event::MessageUpdated { contact_hex, .. } => ("updated", contact_hex, 0),
             Event::FileReady { contact_hex, message_id } => ("file", contact_hex, message_id),
+            Event::MessagesRead { contact_hex, .. } => ("read", contact_hex, 0),
+            Event::ProfileChanged { root_hex } => ("profile", root_hex, 0),
+            Event::BadgesChanged { root_hex } => ("badges", root_hex, 0),
             Event::Duplicate | Event::Ignored | Event::RelaysChanged => return None,
         };
         Some(Self { kind, contact_hex, id })
@@ -594,6 +602,117 @@ async fn picture(state: State<'_, App>, message_id: i64) -> Res<Option<String>> 
     )))
 }
 
+/// Marks a chat read while it is on screen and the window is visible: the contact's app shows
+/// ✓✓ on their messages (PROTOCOL §4.5).
+#[tauri::command]
+async fn mark_read(state: State<'_, App>, root_hex: String) -> Res<()> {
+    let node = state.node().await?;
+    if node.core().mark_read(&root_of(&root_hex)?, now()).map_err(plain)? {
+        node.kick();
+    }
+    Ok(())
+}
+
+/// Sends a message on to other contacts: its text, or its file once it is on this computer.
+#[tauri::command]
+async fn forward(state: State<'_, App>, message_id: i64, to: Vec<String>) -> Res<usize> {
+    if to.is_empty() {
+        return Err("Pick at least one contact.".into());
+    }
+    let node = state.node().await?;
+    let mut c = node.core();
+    let m = c.message(message_id).map_err(plain)?.ok_or("That message is gone.")?;
+    if m.deleted {
+        return Err("That message was deleted.".into());
+    }
+    let file = match &m.file {
+        Some(f) if !f.available => return Err("The file hasn't arrived yet, so it can't be sent on.".into()),
+        Some(f) => Some((c.file_bytes(message_id).map_err(plain)?, f.file_name.clone(), f.mime_type.clone())),
+        None => None,
+    };
+    let mut sent = 0;
+    for r in &to {
+        let root = root_of(r)?;
+        match &file {
+            Some((bytes, name, mime)) => c.send_file(&root, bytes, name, mime, now()).map_err(plain)?,
+            None => c.send_text(&root, &m.text, None, now()).map_err(plain)?,
+        };
+        sent += 1;
+    }
+    drop(c);
+    node.kick();
+    Ok(sent)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Profiles, badges and reputation (PROTOCOL §4.6, §2.6, §2.7)
+
+/// A contact's profile view, or your own with an empty `root_hex`.
+#[tauri::command]
+async fn person(state: State<'_, App>, root_hex: String) -> Res<veasna_core::Person> {
+    let node = state.node().await?;
+    let c = node.core();
+    let root = if root_hex.is_empty() { c.root() } else { root_of(&root_hex)? };
+    c.person(&root, now()).map_err(plain)
+}
+
+/// Asks a relay for the person's latest reputation and badges, then returns the profile view.
+/// Without a relay the stored view comes back.
+#[tauri::command]
+async fn refresh_person(state: State<'_, App>, root_hex: String) -> Res<veasna_core::Person> {
+    let node = state.node().await?;
+    let root = if root_hex.is_empty() { node.core().root() } else { root_of(&root_hex)? };
+    if let Err(e) = node.refresh_reputation(&root).await {
+        tracing::debug!("reputation: {e}");
+    }
+    node.core().person(&root, now()).map_err(plain)
+}
+
+/// A person's picture as a data URL (yours with an empty `root_hex`), if it is here.
+#[tauri::command]
+async fn avatar(state: State<'_, App>, root_hex: String) -> Res<Option<String>> {
+    let node = state.node().await?;
+    let c = node.core();
+    let root = if root_hex.is_empty() { c.root() } else { root_of(&root_hex)? };
+    let Some((mime, bytes)) = c.avatar(&root).map_err(plain)? else { return Ok(None) };
+    if !["image/jpeg", "image/png", "image/webp"].contains(&mime.as_str()) {
+        return Ok(None);
+    }
+    use base64::Engine;
+    Ok(Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&*bytes))))
+}
+
+/// Changes your name and picture. `picture`: a file to use, or empty to keep the current one;
+/// `remove` takes the picture away. The picture is cut to a square and sent as a 512 × 512 JPEG
+/// with no metadata (no location, no camera details).
+#[tauri::command]
+async fn set_profile(
+    app: AppHandle,
+    state: State<'_, App>,
+    name: String,
+    picture: String,
+    remove: bool,
+) -> Res<veasna_core::Person> {
+    let name = check_name(&name)?;
+    let change = if remove {
+        veasna_core::AvatarChange::Remove
+    } else if picture.is_empty() {
+        veasna_core::AvatarChange::Keep
+    } else {
+        let bytes = std::fs::read(&picture).map_err(|_| "That picture can't be opened.".to_string())?;
+        veasna_core::AvatarChange::Set { bytes: avatar::square_jpeg(&bytes)?, mime_type: "image/jpeg".into() }
+    };
+    let node = state.node().await?;
+    let p = {
+        let mut c = node.core();
+        c.set_profile(&name, change, now()).map_err(plain)?;
+        c.person(&c.root(), now()).map_err(plain)?
+    };
+    node.kick();
+    let _ = app.emit("core", UiEvent { kind: "profile", contact_hex: p.root_hex.clone(), id: 0 });
+    Ok(p)
+}
+
 // ---------------------------------------------------------------------------------------------
 // Settings
 
@@ -685,6 +804,12 @@ pub fn run() {
             send_file,
             save_file,
             picture,
+            mark_read,
+            forward,
+            person,
+            refresh_person,
+            avatar,
+            set_profile,
             get_settings,
             set_settings,
         ])
