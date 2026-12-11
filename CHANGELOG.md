@@ -2,5 +2,9 @@
 
 ## Unreleased
 
+- Add a contact three ways: an 8-digit pairing code (show one or type one), a QR code (show yours, scan theirs with the camera or from a picture), or a contact link.
+- Jassica, a test contact who answers every message, is offered in the contact list.
+- The official relays come from the signed relay list, so new accounts reach people outside the local network and get offline messages without any setup.
+- Clearer layout: the welcome screen's buttons are full width with room between them, and every form has its buttons in one row under the fields.
 - Test builds: a Release workflow makes the macOS (universal), Windows and Linux installers and publishes them on GitHub; a tag with a hyphen makes a pre-release.
 - First working app: create an account and back up its 24 words (checked by typing two of them), or restore one; add contacts by link and accept or block requests; chat with replies, edits, deletes, reactions and delivered ticks; send files up to 64 MB and see pictures in the chat; choose relays and a relay that keeps messages while you're offline. The database key is kept in the system keychain. Light and dark mode, keyboard and screen reader friendly.

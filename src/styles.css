@@ -157,7 +157,20 @@ textarea {
 }
 
 .field {
-  margin-bottom: calc(var(--space) * 2);
+  margin-bottom: calc(var(--space) * 2.5);
+}
+
+label.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+label.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
 }
 
 .hint {
@@ -192,7 +205,18 @@ textarea {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: calc(var(--space) * 4);
+  padding: calc(var(--space) * 5) calc(var(--space) * 5) calc(var(--space) * 4);
+  box-shadow: 0 8px 32px rgb(16 24 40 / 8%);
+}
+
+.card h1 {
+  font-size: 1.6rem;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: calc(var(--space) * 3);
+  }
 }
 
 .logo {
@@ -201,8 +225,76 @@ textarea {
   margin-bottom: calc(var(--space) * 2);
 }
 
-.stack > * + * {
-  margin-top: var(--space);
+/* Welcome: centred, one column, full-width buttons with room between them. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.welcome .logo {
+  margin-bottom: calc(var(--space) * 3);
+}
+
+.welcome .lead {
+  max-width: 44ch;
+  margin-bottom: calc(var(--space) * 4);
+}
+
+.welcome .button-stack {
+  width: min(360px, 100%);
+}
+
+.welcome .hint {
+  margin: calc(var(--space) * 2) 0 0;
+}
+
+.button-stack {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 1.5);
+}
+
+.button-stack > button {
+  width: 100%;
+}
+
+button.large {
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+
+.lead {
+  color: var(--text-2);
+  font-size: 1.05rem;
+  margin-bottom: calc(var(--space) * 3);
+}
+
+/* Form buttons: one row under the fields, the main action on the right. */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 1.5);
+  justify-content: space-between;
+  align-items: center;
+  margin-top: calc(var(--space) * 3);
+}
+
+.form-actions.end {
+  justify-content: flex-end;
+}
+
+.form-actions > button {
+  min-width: 120px;
+}
+
+.notice {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
+  margin: calc(var(--space) * 2) 0;
 }
 
 .words {
@@ -357,10 +449,200 @@ textarea {
   padding: calc(var(--space) * 3);
 }
 
+.empty .hint {
+  margin-bottom: calc(var(--space) * 2);
+}
+
 .page {
-  padding: calc(var(--space) * 3);
+  padding: calc(var(--space) * 3) calc(var(--space) * 4) calc(var(--space) * 5);
   overflow-y: auto;
-  max-width: 720px;
+  width: 100%;
+  max-width: 760px;
+}
+
+.page h3 {
+  font-size: 1.05rem;
+  margin-bottom: var(--space);
+}
+
+.section + .section {
+  margin-top: calc(var(--space) * 4);
+  padding-top: calc(var(--space) * 3);
+  border-top: 1px solid var(--border);
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: calc(var(--space) * 4) 0 calc(var(--space) * 3);
+}
+
+.link-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  user-select: all;
+  max-height: 7.5em;
+  overflow-y: auto;
+}
+
+/* Tabs (Add a contact). */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 4px);
+  margin-bottom: calc(var(--space) * 3);
+}
+
+.tabs [role="tab"] {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(16 24 40 / 15%);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: calc(var(--space) * 2);
+  margin: calc(var(--space) * 2) 0;
+}
+
+.option {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 4px);
+  padding: calc(var(--space) * 2.5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space);
+}
+
+.option > * {
+  margin: 0;
+}
+
+.option > button,
+.option .button-stack {
+  margin-top: auto;
+  width: 100%;
+}
+
+.option.center {
+  align-items: center;
+  text-align: center;
+}
+
+.code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brand-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+input.code-input {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.qr {
+  width: 220px;
+  height: 220px;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.scanner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.viewfinder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #000000;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.viewfinder video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.viewfinder .frame {
+  position: absolute;
+  inset: 15% 22%;
+  border: 3px solid #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 35%);
+}
+
+/* Sidebar notes: backup reminder and the Jassica offer. */
+.banner {
+  margin: 0 var(--space) var(--space);
+  padding: calc(var(--space) * 1.5);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.banner p {
+  margin: 0 0 var(--space);
+  font-size: 0.92rem;
+}
+
+.banner h2 {
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+
+.banner .row button {
+  flex: 1;
+}
+
+.warning-banner {
+  border-left: 4px solid var(--danger);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.warning-banner p {
+  margin: 0;
+}
+
+.warning-banner button.link {
+  min-height: 32px;
+}
+
+.try-card {
+  border-left: 4px solid var(--brand-strong);
 }
 
 .messages {

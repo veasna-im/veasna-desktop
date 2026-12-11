@@ -55,6 +55,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Where a new install fetches the signed relay list first (README, Relays).
+          VEASNA_RELAY_LIST_URLS: ${{ vars.VEASNA_RELAY_LIST_URLS }}
         with:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: "Veasna Lite ${{ inputs.tag || github.ref_name }}"

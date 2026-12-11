@@ -60,7 +60,7 @@ export function SettingsPage(props: { status: Status; back: () => void; changed:
           when={words()}
           fallback={
             <>
-              <section aria-labelledby="me-title">
+              <section class="section" aria-labelledby="me-title">
                 <h3 id="me-title">You</h3>
                 <p>
                   <strong>{props.status.name}</strong>
@@ -70,7 +70,7 @@ export function SettingsPage(props: { status: Status; back: () => void; changed:
                 </p>
               </section>
 
-              <section aria-labelledby="backup-title">
+              <section class="section" aria-labelledby="backup-title">
                 <h3 id="backup-title">Your 24 words</h3>
                 <p>
                   {props.status.backed_up
@@ -90,27 +90,29 @@ export function SettingsPage(props: { status: Status; back: () => void; changed:
 
               <Show when={settings()}>
                 {(s) => (
-                  <form onSubmit={saveNetwork} aria-labelledby="net-title" style={{ "margin-top": "24px" }}>
+                  <form class="section" onSubmit={saveNetwork} aria-labelledby="net-title">
                     <h3 id="net-title">Connections</h3>
                     <div class="field">
-                      <label>
-                        <input type="checkbox" name="lan" checked={s().lan} /> Find contacts on the same network
+                      <label class="check">
+                        <input type="checkbox" name="lan" checked={s().lan} aria-describedby="lan-hint" />
+                        <span>Find contacts on the same network</span>
                       </label>
-                      <p class="hint">Computers on the same Wi-Fi talk directly, without the internet.</p>
+                      <p id="lan-hint" class="hint">Computers on the same Wi-Fi talk directly, without the internet.</p>
                     </div>
                     <div class="field">
-                      <label for="relays">Relays (one per line)</label>
+                      <label for="relays">More relays (one per line, optional)</label>
                       <textarea id="relays" name="relays" rows={2} spellcheck={false} value={s().relays.join("\n")} />
                       <p class="hint">
-                        A relay helps contacts reach you from other networks. It can't read your messages. Leave empty to
-                        stay on this network only.
+                        Veasna Lite already uses the official relays, which help contacts reach you from other networks. A
+                        relay can't read your messages. Add your own here if you run one.
                       </p>
                     </div>
                     <div class="field">
-                      <label for="mailboxes">Keep messages while I'm offline (up to 2)</label>
+                      <label for="mailboxes">Keep messages while I'm offline (optional, up to 2)</label>
                       <textarea id="mailboxes" name="mailboxes" rows={2} spellcheck={false} value={s().mailboxes.join("\n")} />
                       <p class="hint">
-                        A relay that holds messages for you until you're back. Write its address, then #, then its id.
+                        The official relays already hold messages for you until you're back. To use your own instead, write
+                        its address, then #, then its id.
                       </p>
                     </div>
                     <Show when={error()}>
@@ -121,9 +123,11 @@ export function SettingsPage(props: { status: Status; back: () => void; changed:
                     <p aria-live="polite" class="muted">
                       {saved()}
                     </p>
-                    <button class="primary" type="submit">
-                      Save connections
-                    </button>
+                    <div class="form-actions end">
+                      <button class="primary" type="submit">
+                        Save connections
+                      </button>
+                    </div>
                   </form>
                 )}
               </Show>
