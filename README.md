@@ -4,9 +4,15 @@
 computer talks straight to your contacts' devices. Built on
 [veasna-core](https://github.com/veasna-im/veasna-core).
 
-> **Status: design stage.** The app starts at milestone M4 of the
-> [core roadmap](https://github.com/veasna-im/veasna-core/blob/main/ROADMAP.md). Until then, this
-> repo holds the UI plan and design rules.
+> **Status: first working build (not released yet).** You can create or restore an account, add
+> contacts by link, chat, send files and pictures, and keep messages on a relay while you're
+> offline. Linking devices, QR codes, pairing codes, notifications and signed installers come next
+> (milestone M4 of the [core roadmap](https://github.com/veasna-im/veasna-core/blob/main/ROADMAP.md)).
+
+<p>
+  <img src="docs/screenshots/chat-light.png" width="420" alt="A chat in light mode: a photo, a reply and delivered ticks">
+  <img src="docs/screenshots/chat-dark.png" width="420" alt="The same chat in dark mode">
+</p>
 
 ## Stack
 
@@ -34,13 +40,43 @@ computer talks straight to your contacts' devices. Built on
 - Same Veasna mark, with a **Lite** wordmark (see `brand/`).
 - The UI never holds keys or message logic. It renders what the core returns.
 
-## Build (once code lands)
+## Build
+
+You need Rust (stable), Node.js 22 or later, and the
+[Tauri system libraries](https://tauri.app/start/prerequisites/) for your OS.
 
 ```bash
 npm install
-npm run tauri dev
-npm run tauri build
+npm run tauri dev      # run with live reload
+npm run tauri build    # make an installer for this computer
 ```
+
+Checks, the same as CI:
+
+```bash
+npm run lint && npm run typecheck && npm test
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+### Where your data lives
+
+- Your account and messages are in `account.db` in the app's data folder, encrypted with SQLCipher.
+- The key to that database is kept in the system keychain (macOS Keychain, Windows Credential
+  Manager, the Secret Service on Linux). On a computer without one, it goes in `db.key` next to the
+  database, readable only by your user, and Settings says so.
+- `settings.json` holds the connection settings. Nothing secret.
+
+To run a second, separate copy on one computer (for testing), give it its own folder:
+`VEASNA_DATA=/some/folder npm run tauri dev`.
+
+### How it's built
+
+- `src-tauri/`: the Rust side. Each Tauri command is a thin wrapper over `veasna-core`, and errors
+  come back as plain sentences. The window gets live changes as `core` events.
+- `src/`: the SolidJS window. It holds no keys and no protocol logic.
+- The window may only listen to events and open the file dialogs (`src-tauri/capabilities/`); the
+  content security policy allows no remote code.
 
 ## Contributing
 
