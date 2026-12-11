@@ -85,6 +85,10 @@ export interface Settings {
   mailboxes: string[];
   lan: boolean;
   backed_up: boolean;
+  /** Show new messages and contact requests while the window is in the background. */
+  notify: boolean;
+  /** Put the message text in those notifications. */
+  notify_text: boolean;
 }
 
 export interface Connection {
@@ -172,6 +176,7 @@ export const api = {
     invoke<Person>("set_profile", { name, picture, remove }),
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
+  setNotify: (notify: boolean, notifyText: boolean) => invoke<void>("set_notify", { notify, notifyText }),
   onEvent: (f: (e: CoreEvent) => void): Promise<UnlistenFn> => listen<CoreEvent>("core", (e) => f(e.payload)),
   /** Why the code this device showed didn't work, in plain words. */
   onPairError: (f: (why: string) => void): Promise<UnlistenFn> => listen<string>("pair_error", (e) => f(e.payload)),

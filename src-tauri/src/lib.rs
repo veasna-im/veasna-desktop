@@ -138,6 +138,7 @@ async fn start(app: &AppHandle, state: &App, core: Core) -> Res<()> {
                     }
                 }
                 Ok(ev) => {
+                    alert(&handle, &ev).await;
                     if let Some(ui) = UiEvent::of(ev) {
                         let _ = handle.emit("core", ui);
                     }
@@ -163,6 +164,72 @@ struct UiEvent {
     contact_hex: String,
     /// The message id, for `message` and `file`.
     id: i64,
+}
+
+/// The window is on screen and in front: the person sees new messages there.
+fn window_in_front(app: &AppHandle) -> bool {
+    app.get_webview_window("main").is_some_and(|w| {
+        w.is_focused().unwrap_or(false)
+            && w.is_visible().unwrap_or(false)
+            && !w.is_minimized().unwrap_or(false)
+    })
+}
+
+/// What a notification says. `text`: the person allowed message text in notifications.
+fn alert_text(name: &str, m: &Message, text: bool) -> (String, String) {
+    let body = match (&m.file, text) {
+        (Some(f), true) => format!("Sent a file: {}", f.file_name),
+        (Some(_), false) => "Sent a file".to_string(),
+        (None, true) => m.text.chars().take(200).collect(),
+        (None, false) => "New message".to_string(),
+    };
+    (name.to_string(), body)
+}
+
+/// Shows a system notification for a new message or contact request while the window is in
+/// the background, and keeps the unread count on the app icon. Never shows anything secret.
+async fn alert(app: &AppHandle, ev: &Event) {
+    use tauri_plugin_notification::NotificationExt;
+    let watch =
+        matches!(ev, Event::MessageAdded { .. } | Event::ContactRequest { .. } | Event::MessagesRead { .. });
+    if !watch {
+        return;
+    }
+    let state = app.state::<App>();
+    let settings = Settings::load(&state.data);
+    let (note, unread) = {
+        let node = state.node.lock().await;
+        let Some(n) = node.as_ref() else { return };
+        let core = n.core();
+        let contacts = core.contacts().unwrap_or_default();
+        let unread: u32 =
+            contacts.iter().filter(|c| c.state == ContactState::Approved).map(|c| c.unread).sum();
+        let note = match ev {
+            Event::MessageAdded { contact_hex, message_id } => {
+                core.message(*message_id).ok().flatten().filter(|m| !m.outgoing && !m.deleted).and_then(|m| {
+                    let c = contacts
+                        .iter()
+                        .find(|c| &c.root_hex == contact_hex && c.state == ContactState::Approved)?;
+                    Some(alert_text(&c.name, &m, settings.notify_text))
+                })
+            }
+            Event::ContactRequest { name, .. } => {
+                Some(("Contact request".to_string(), format!("{name} wants to add you as a contact")))
+            }
+            _ => None,
+        };
+        (note, unread)
+    };
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_badge_count(if unread == 0 { None } else { Some(i64::from(unread)) });
+    }
+    if let Some((title, body)) = note
+        && settings.notify
+        && !window_in_front(app)
+        && let Err(e) = app.notification().builder().title(title).body(body).show()
+    {
+        tracing::warn!("notification: {e}");
+    }
 }
 
 impl UiEvent {
@@ -733,6 +800,15 @@ async fn set_settings(app: AppHandle, state: State<'_, App>, settings: Settings)
     restart(&app, &state).await
 }
 
+/// Saves the notification choices (no restart needed).
+#[tauri::command]
+async fn set_notify(state: State<'_, App>, notify: bool, notify_text: bool) -> Res<()> {
+    let mut s = Settings::load(&state.data);
+    s.notify = notify;
+    s.notify_text = notify_text;
+    s.save(&state.data)
+}
+
 /// Stops the running device, if any, and starts it again with the current settings. Boxed: a
 /// running device restarts itself when a newer relay list arrives.
 fn restart<'a>(
@@ -761,6 +837,7 @@ pub fn run() {
         .init();
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             // VEASNA_DATA picks another folder (a second profile on one computer, tests).
             let data = match std::env::var_os("VEASNA_DATA") {
@@ -811,6 +888,7 @@ pub fn run() {
             avatar,
             set_profile,
             get_settings,
+            set_notify,
             set_settings,
         ])
         .run(tauri::generate_context!());
@@ -823,6 +901,37 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notifications_hide_the_text_unless_allowed() {
+        let mut m = Message {
+            id: 1,
+            env_id: String::new(),
+            random_id: 0,
+            outgoing: false,
+            hlc_ms: 0,
+            text: "the secret plan".into(),
+            reply_to_id: None,
+            edited: false,
+            deleted: false,
+            delivered: false,
+            read: false,
+            reactions: Vec::new(),
+            file: None,
+        };
+        assert_eq!(alert_text("Dara", &m, false), ("Dara".into(), "New message".into()));
+        assert_eq!(alert_text("Dara", &m, true).1, "the secret plan");
+        m.file = Some(veasna_core::FileInfo {
+            file_name: "plan.pdf".into(),
+            mime_type: "application/pdf".into(),
+            size: 1,
+            sha256_hex: String::new(),
+            available: false,
+            multi_part: false,
+        });
+        assert_eq!(alert_text("Dara", &m, false).1, "Sent a file");
+        assert_eq!(alert_text("Dara", &m, true).1, "Sent a file: plan.pdf");
+    }
 
     #[test]
     fn engine_errors_read_as_plain_words() {

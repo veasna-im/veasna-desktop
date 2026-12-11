@@ -34,6 +34,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 qrcode = { version = "0.15.0", default-features = false, features = ["svg", "image"] }
 rqrr = "0.11.0"
 image = { version = "0.25.9", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+tauri-plugin-notification = "2"
 
 [dev-dependencies]
 tempfile = "3"
