@@ -16,11 +16,23 @@ pub struct Settings {
     pub lan: bool,
     /// The 24 words were shown and checked.
     pub backed_up: bool,
+    /// Tell the computer to show new messages and contact requests while the window is in
+    /// the background.
+    pub notify: bool,
+    /// Put the message text in those notifications (off: only who wrote).
+    pub notify_text: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { relays: Vec::new(), mailboxes: Vec::new(), lan: true, backed_up: false }
+        Self {
+            relays: Vec::new(),
+            mailboxes: Vec::new(),
+            lan: true,
+            backed_up: false,
+            notify: true,
+            notify_text: false,
+        }
     }
 }
 

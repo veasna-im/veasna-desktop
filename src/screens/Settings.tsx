@@ -1,5 +1,5 @@
 // Settings: who I am, the backup, and how this computer reaches others.
-import { createResource, createSignal, onMount, Show } from "solid-js";
+import { createResource, createSignal, onMount, Show, untrack } from "solid-js";
 import { api, errorText, type Person, type Settings, type Status } from "../api";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Card } from "./Profile";
@@ -80,6 +80,8 @@ export function SettingsPage(props: { status: Status; tick: number; back: () => 
                   </p>
                 </Show>
               </section>
+
+              <Show when={settings()}>{(s) => <Notifications settings={s()} />}</Show>
 
               <Show when={settings()}>
                 {(s) => (
@@ -260,5 +262,62 @@ function You(props: { tick: number; changed: () => void }) {
         </>
       )}
     </Show>
+  );
+}
+
+/** Notifications: saved as soon as a box changes. */
+function Notifications(props: { settings: Settings }) {
+  // The saved choices are the starting point; after that the boxes own them.
+  const first = untrack(() => props.settings);
+  const [on, setOn] = createSignal(first.notify);
+  const [text, setText] = createSignal(first.notify_text);
+  const [note, setNote] = createSignal("");
+  const save = async (n: boolean, t: boolean) => {
+    setNote("");
+    try {
+      await api.setNotify(n, t);
+      setOn(n);
+      setText(t);
+      setNote("Saved.");
+    } catch (e) {
+      setNote(errorText(e));
+    }
+  };
+  return (
+    <section class="section" aria-labelledby="notify-title">
+      <h3 id="notify-title">Notifications</h3>
+      <div class="field">
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={on()}
+            aria-describedby="notify-hint"
+            onChange={(e) => save(e.currentTarget.checked, text())}
+          />
+          <span>Tell me about new messages and contact requests</span>
+        </label>
+        <p id="notify-hint" class="hint">
+          Only while Veasna Lite is in the background. The number of unread messages also shows on the app icon.
+        </p>
+      </div>
+      <div class="field">
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={text()}
+            disabled={!on()}
+            aria-describedby="notify-text-hint"
+            onChange={(e) => save(on(), e.currentTarget.checked)}
+          />
+          <span>Show the message text</span>
+        </label>
+        <p id="notify-text-hint" class="hint">
+          Off: a notification only says who wrote. Anyone who can see your screen can read notifications.
+        </p>
+      </div>
+      <p aria-live="polite" class="muted">
+        {note()}
+      </p>
+    </section>
   );
 }
