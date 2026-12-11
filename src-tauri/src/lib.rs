@@ -335,6 +335,12 @@ async fn contacts(state: State<'_, App>) -> Res<Vec<ContactView>> {
     Ok(out)
 }
 
+/// How this computer is connected, for the status line. `None` while the account is closed.
+#[tauri::command]
+async fn connection(state: State<'_, App>) -> Res<Option<veasna_core::net::NetStatus>> {
+    Ok(state.node.lock().await.as_ref().map(|n| n.status()))
+}
+
 /// My contact link, to share.
 #[tauri::command]
 async fn my_link(state: State<'_, App>) -> Res<String> {
@@ -660,6 +666,7 @@ pub fn run() {
             confirm_backup,
             contacts,
             my_link,
+            connection,
             add_contact,
             my_qr,
             scan_picture,

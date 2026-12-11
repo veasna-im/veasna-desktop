@@ -2,6 +2,7 @@
 import { createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { api, errorText, type Contact, type Status } from "../api";
 import { initials, messageTime, preview } from "../lib/format";
+import { ConnectionStatus } from "./ConnectionStatus";
 import { Chat } from "./Chat";
 import { AddContact } from "./AddContact";
 import { SettingsPage } from "./Settings";
@@ -111,6 +112,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
             </p>
           </Show>
         </div>
+        <ConnectionStatus tick={tick()} openSettings={() => setView({ kind: "settings" })} />
       </nav>
       <main class="pane">
         <Switch fallback={<div class="empty"><p class="muted">Pick a chat, or add a contact to start one.</p></div>}>

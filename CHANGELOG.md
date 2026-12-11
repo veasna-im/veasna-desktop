@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A connection status line under the contact list: online or offline, messages waiting, and in plain words what that means.
+- Contacts are found by their key through the relays, so ImCloud contacts whose card has no address (only a Mini LAN Agent) are reached.
 - Add a contact three ways: an 8-digit pairing code (show one or type one), a QR code (show yours, scan theirs with the camera or from a picture), or a contact link.
 - Jassica, a test contact who answers every message, is offered in the contact list.
 - The official relays come from the signed relay list, so new accounts reach people outside the local network and get offline messages without any setup.

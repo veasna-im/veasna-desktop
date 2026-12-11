@@ -55,6 +55,18 @@ export interface Settings {
   backed_up: boolean;
 }
 
+export interface Connection {
+  /** Connected to a relay: contacts on other networks can reach this computer. */
+  online: boolean;
+  home_relay: string | null;
+  relays: number;
+  /** Relays holding messages while this computer is offline, with a live session. */
+  mailboxes: number;
+  /** Messages and requests not delivered yet. */
+  waiting: number;
+  relay_list_seq: number | null;
+}
+
 export type LoopbackState = "add" | "pending" | "contact" | "blocked" | "own";
 
 export interface CoreEvent {
@@ -78,6 +90,7 @@ export const api = {
   confirmBackup: () => invoke<void>("confirm_backup"),
   contacts: () => invoke<Contact[]>("contacts"),
   myLink: () => invoke<string>("my_link"),
+  connection: () => invoke<Connection | null>("connection"),
   addContact: (link: string, note: string) => invoke<string>("add_contact", { link, note }),
   /** My contact link as an SVG QR code. */
   myQr: () => invoke<string>("my_qr"),
