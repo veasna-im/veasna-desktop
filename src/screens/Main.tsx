@@ -1,13 +1,22 @@
 // The main window: contacts and chats on the left, the open chat (or a page) on the right.
 import { createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { api, errorText, type Contact, type Status } from "../api";
-import { initials, messageTime, preview } from "../lib/format";
+import { messageTime, preview } from "../lib/format";
+import { Avatar } from "../ui/Avatar";
+import { Badges } from "../ui/Badges";
+import { StatusIcon, tickOf } from "../ui/StatusIcon";
+import { Profile } from "./Profile";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { Chat } from "./Chat";
 import { AddContact } from "./AddContact";
 import { SettingsPage } from "./Settings";
 
-type View = { kind: "chat"; root: string } | { kind: "add" } | { kind: "settings" } | { kind: "none" };
+type View =
+  | { kind: "chat"; root: string }
+  | { kind: "profile"; root: string }
+  | { kind: "add" }
+  | { kind: "settings" }
+  | { kind: "none" };
 
 export function Main(props: { status: Status; refreshStatus: () => void }) {
   const [contacts, { refetch }] = createResource(api.contacts);
@@ -94,9 +103,9 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
           </section>
         </Show>
         <div class="list" role="presentation">
-          <Group title="Wants to chat" items={byState("requested_in")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => c.note || "New contact request"} />
-          <Group title="Chats" items={sorted()} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => preview(c.last)} time />
-          <Group title="Waiting for them to accept" items={byState("requested_out")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={() => "Request sent"} />
+          <Group title="Wants to chat" tick={tick()} items={byState("requested_in")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => c.note || "New contact request"} />
+          <Group title="Chats" tick={tick()} items={sorted()} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => preview(c.last)} time />
+          <Group title="Waiting for them to accept" tick={tick()} items={byState("requested_out")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={() => "Request sent"} />
           <Show when={contacts() && contacts()!.length === 0}>
             <div class="empty">
               <p>No contacts yet.</p>
@@ -120,8 +129,20 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
             {(c) => (
               <Chat
                 contact={c()}
+                contacts={contacts() ?? []}
                 tick={tick()}
                 back={() => setView({ kind: "none" })}
+                changed={() => refetch()}
+                openProfile={() => setView({ kind: "profile", root: c().root_hex })}
+              />
+            )}
+          </Match>
+          <Match when={view().kind === "profile" && view()}>
+            {(v) => (
+              <Profile
+                root={(v() as { root: string }).root}
+                tick={tick()}
+                back={() => setView({ kind: "chat", root: (v() as { root: string }).root })}
                 changed={() => refetch()}
               />
             )}
@@ -136,7 +157,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
             />
           </Match>
           <Match when={view().kind === "settings"}>
-            <SettingsPage status={props.status} back={() => setView({ kind: "none" })} changed={props.refreshStatus} />
+            <SettingsPage status={props.status} tick={tick()} back={() => setView({ kind: "none" })} changed={props.refreshStatus} />
           </Match>
         </Switch>
       </main>
@@ -154,6 +175,7 @@ function Group(props: {
   open: (root: string) => void;
   sub: (c: Contact) => string;
   time?: boolean;
+  tick: number;
 }) {
   return (
     <Show when={props.items.length > 0}>
@@ -163,19 +185,34 @@ function Group(props: {
           {(c) => (
             <li>
               <button
-                aria-current={props.view.kind === "chat" && props.view.root === c.root_hex ? "true" : undefined}
+                aria-current={
+                  (props.view.kind === "chat" || props.view.kind === "profile") && props.view.root === c.root_hex
+                    ? "true"
+                    : undefined
+                }
                 onClick={() => props.open(c.root_hex)}
               >
-                <span class="avatar" aria-hidden="true">
-                  {initials(c.name)}
-                </span>
+                <Avatar root={c.root_hex} sha={c.avatar} name={c.name} tick={props.tick} />
                 <span class="text">
-                  <span class="name">{c.name || "Unnamed"}</span>
+                  <span class="name">
+                    <span class="name-text">{c.name || "Unnamed"}</span>
+                    <Badges bits={c.badges} />
+                  </span>
                   <span class="sub">{props.sub(c)}</span>
                 </span>
                 <Show when={props.time && c.last}>
-                  <span class="muted" style={{ "font-size": "0.8rem" }}>
-                    {messageTime(c.last!.hlc_ms)}
+                  <span class="trail">
+                    <span class="when">
+                      <Show when={c.last!.outgoing && !c.last!.deleted}>
+                        <StatusIcon state={tickOf(c.last!)} />
+                      </Show>
+                      <span>{messageTime(c.last!.hlc_ms)}</span>
+                    </span>
+                    <Show when={c.unread > 0}>
+                      <span class="unread" aria-label={`${c.unread} unread`}>
+                        {c.unread > 99 ? "99+" : c.unread}
+                      </span>
+                    </Show>
                   </span>
                 </Show>
               </button>
