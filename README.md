@@ -40,6 +40,10 @@ computer talks straight to your contacts' devices. Built on
 - Same Veasna mark, with a **Lite** wordmark (see `brand/`).
 - The UI never holds keys or message logic. It renders what the core returns.
 
+## Download a test build
+
+Test builds for Windows, macOS and Linux are on the [releases page](https://github.com/veasna-im/veasna-desktop/releases). They aren't signed yet; each release says how to open them anyway. To make one, push a tag such as `v0.0.1-test.2` (a hyphen makes it a pre-release), or run the **Release** workflow by hand.
+
 ## Build
 
 You need Rust (stable), Node.js 22 or later, and the

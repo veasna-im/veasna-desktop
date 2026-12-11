@@ -1,0 +1,71 @@
+name: Release
+
+# Builds the installers for Windows, macOS and Linux and publishes them as a GitHub release.
+# A tag like v0.0.1-test.1 (anything with a hyphen) makes a pre-release for testing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish, e.g. v0.0.1-test.2 (created from the chosen branch)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple silicon and Intel)
+            os: macos-latest
+            args: --target universal-apple-darwin
+          - name: Linux (x86_64)
+            os: ubuntu-22.04
+            args: ""
+          - name: Windows (x86_64)
+            os: windows-latest
+            args: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries for Tauri
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf pkg-config
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: "Veasna Lite ${{ inputs.tag || github.ref_name }}"
+          releaseBody: |
+            A test build of Veasna Messenger Lite for desktops. It is **not signed** yet, so your computer will warn you the first time:
+
+            - **macOS:** open the `.dmg`, drag Veasna Lite to Applications, then right-click it and choose **Open**. If macOS still refuses, run `xattr -dr com.apple.quarantine "/Applications/Veasna Lite.app"` in Terminal.
+            - **Windows:** run the `-setup.exe`. If SmartScreen stops it, choose **More info**, then **Run anyway**.
+            - **Linux:** use the `.AppImage` (make it executable first), or install the `.deb` or `.rpm`.
+
+            Back up your 24 words: test builds may need a fresh account later.
+          releaseDraft: false
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
+          args: ${{ matrix.args }}
