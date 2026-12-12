@@ -460,6 +460,23 @@ async fn block_contact(state: State<'_, App>, root_hex: String) -> Res<()> {
     Ok(())
 }
 
+/// Unblocks a person: they are no longer a contact and may send a new request.
+#[tauri::command]
+async fn unblock_contact(state: State<'_, App>, root_hex: String) -> Res<()> {
+    let node = state.node().await?;
+    node.core().unblock(&root_of(&root_hex)?, now()).map_err(plain)?;
+    node.kick();
+    Ok(())
+}
+
+/// Messages with these words, in every chat, newest first.
+#[tauri::command]
+async fn search(state: State<'_, App>, query: String) -> Res<Vec<veasna_core::SearchHit>> {
+    let node = state.node().await?;
+    let hits = node.core().search(&query, 50).map_err(plain)?;
+    Ok(hits)
+}
+
 /// My contact link as a QR code, an SVG picture in a data URL, for someone to scan.
 #[tauri::command]
 async fn my_qr(state: State<'_, App>) -> Res<String> {
@@ -1150,6 +1167,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             status,
+            unblock_contact,
+            search,
             endorse_state,
             endorse,
             rep_standing,

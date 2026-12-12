@@ -6,6 +6,7 @@ import { Card } from "./Profile";
 import { StandingSection } from "./Reputation";
 import { Backup } from "./Onboarding";
 import { DevicesSection } from "./Devices";
+import { BlockedSection } from "./Blocked";
 
 export function SettingsPage(props: { status: Status; tick: number; back: () => void; changed: () => void }) {
   const [settings, { refetch }] = createResource(api.getSettings);
@@ -84,6 +85,8 @@ export function SettingsPage(props: { status: Status; tick: number; back: () => 
               </section>
 
               <DevicesSection tick={props.tick} />
+
+              <BlockedSection tick={props.tick} />
 
               <Show when={settings()}>{(s) => <Notifications settings={s()} />}</Show>
 

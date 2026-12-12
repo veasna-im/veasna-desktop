@@ -1,5 +1,6 @@
 // The main window: contacts and chats on the left, the open chat (or a page) on the right.
 import { createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { Search } from "./Search";
 import { api, errorText, type Contact, type Status } from "../api";
 import { messageTime, preview } from "../lib/format";
 import { Avatar } from "../ui/Avatar";
@@ -26,6 +27,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
   const [view, setView] = createSignal<View>({ kind: "none" });
   const [tick, setTick] = createSignal(0);
   const [announce, setAnnounce] = createSignal("");
+  const [searching, setSearching] = createSignal(false);
 
   onMount(async () => {
     const stop = await api.onEvent((e) => {
@@ -102,7 +104,8 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
             </div>
           </section>
         </Show>
-        <div class="list" role="presentation">
+        <Search contacts={contacts() ?? []} tick={tick()} open={(r) => setView({ kind: "chat", root: r })} searching={setSearching} />
+        <div class="list" role="presentation" hidden={searching()}>
           <Group title="Wants to chat" tick={tick()} items={byState("requested_in")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => c.note || "New contact request"} />
           <Group title="Chats" tick={tick()} items={sorted()} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => preview(c.last)} time />
           <Group title="Waiting for them to accept" tick={tick()} items={byState("requested_out")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={() => "Request sent"} />

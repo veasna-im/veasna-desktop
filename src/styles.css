@@ -141,6 +141,7 @@ label {
 }
 
 input[type="text"],
+input[type="search"],
 textarea {
   font: inherit;
   width: 100%;
@@ -1185,4 +1186,21 @@ label.check.pick:hover {
 
 .prefixed > span {
   flex: none;
+}
+
+.search {
+  padding: 0 calc(var(--space) * 1.5) var(--space);
+}
+
+.search-results {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.empty-note {
+  padding: 0 calc(var(--space) * 1.5);
+}
+
+.list[hidden] {
+  display: none;
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Search above the chat list: contacts by name and messages by their words or file name, in every chat.
+- Unblock people in Settings → Blocked people. They can then send a new request; your other devices unblock them too.
 - Messages go out at once, even while another of your devices is offline or a contact is still receiving a large file (core update).
 - Reputation: endorse a contact from their profile (after 3 days as contacts, with an optional reason), see who endorsed you and how many endorsements you have left in Settings, and pick or change your @@name there, with the rules shown as you type.
 - Link a second computer to your account: on the new one choose **Link to an account I have** and it shows a code or a QR code; on a computer that has the account, **Settings → Your devices → Link a new device** takes it. Both show the same 4 pictures, and the account moves over only after you say yes. Your contacts and chats then copy over by themselves, and they stay the same on all your devices. Settings lists your devices.
