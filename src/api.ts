@@ -13,6 +13,12 @@ export interface FileInfo {
   multi_part: boolean;
 }
 
+export interface SearchHit {
+  root_hex: string;
+  name: string;
+  message: Message;
+}
+
 export interface Message {
   id: number;
   env_id: string;
@@ -219,6 +225,10 @@ export const api = {
   addLoopback: () => invoke<string>("add_loopback"),
   acceptContact: (rootHex: string) => invoke<void>("accept_contact", { rootHex }),
   blockContact: (rootHex: string) => invoke<void>("block_contact", { rootHex }),
+  /** They stop being a contact and may ask again. */
+  unblockContact: (rootHex: string) => invoke<void>("unblock_contact", { rootHex }),
+  /** Messages with these words, in every chat, newest first. */
+  search: (query: string) => invoke<SearchHit[]>("search", { query }),
   messages: (rootHex: string, limit = 200) => invoke<Message[]>("messages", { rootHex, limit }),
   sendText: (rootHex: string, text: string, replyTo: number | null) =>
     invoke<Message>("send_text", { rootHex, text, replyTo }),

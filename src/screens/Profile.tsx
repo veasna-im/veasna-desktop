@@ -76,7 +76,7 @@ export function Profile(props: { root: string; tick: number; back: () => void; c
                 </button>
               }
             >
-              <p>Nothing from {person()!.name || "them"} will reach you any more. You can't undo this in Veasna Lite yet.</p>
+              <p>Nothing from {person()!.name || "them"} will reach you any more. You can unblock them later in Settings.</p>
               <div class="form-actions">
                 <button onClick={() => setConfirmBlock(false)}>Cancel</button>
                 <button class="danger" onClick={block}>
