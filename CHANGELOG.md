@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Relays you run (Settings → Relays you run): paste the admin invite your relay printed (`veasna-relay admin invite`) to link it, then see how it is doing (uptime, connections, traffic, mailboxes, mail waiting, a day or a month of history, refused mail), who uses how much mail space (you, your contacts and @@names by name), its admins and log. Clear or remove an account's mailbox, block or unblock an account, reload, remove expired mail, invite or remove another admin, and unlink. It never shows what messages say or who sent them.
 - Quick Drop: drag files or folders from the Finder or Explorer onto one of your devices to send them (with one device nearby, anywhere on the page works).
 - Nearby: a dot on the 📡 button when someone waved, and a notification when the window is in the background.
 - Nearby (📡 in the sidebar): chat with people on the same Wi-Fi who have Nearby open, in Veasna Lite or Nokor IM, with no account shared and nothing kept. Choose a name and emoji, be visible while the page is open (or 30 minutes more), wave to someone, accept, ignore or block a wave, chat, and Add as contact when both of you tap it. The sidebar buttons move under the title so all five fit.

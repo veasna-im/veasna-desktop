@@ -14,6 +14,7 @@ import { SettingsPage } from "./Settings";
 import { GroupPage } from "./GroupPage";
 import { QuickDrop } from "./QuickDrop";
 import { Nearby } from "./Nearby";
+import { RelayPage } from "./RelayAdmin";
 import { groupChat, groupPreview } from "../lib/group";
 
 type View =
@@ -22,6 +23,7 @@ type View =
   | { kind: "add" }
   | { kind: "group"; root?: string }
   | { kind: "settings" }
+  | { kind: "relay"; relay: string }
   | { kind: "drop" }
   | { kind: "nearby" }
   | { kind: "none" };
@@ -226,7 +228,16 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
             <QuickDrop back={() => setView({ kind: "none" })} />
           </Match>
           <Match when={view().kind === "settings"}>
-            <SettingsPage status={props.status} tick={tick()} back={() => setView({ kind: "none" })} changed={props.refreshStatus} />
+            <SettingsPage
+              status={props.status}
+              tick={tick()}
+              back={() => setView({ kind: "none" })}
+              changed={props.refreshStatus}
+              openRelay={(relay) => setView({ kind: "relay", relay })}
+            />
+          </Match>
+          <Match when={view().kind === "relay" && view()}>
+            {(v) => <RelayPage relay={(v() as { relay: string }).relay} back={() => setView({ kind: "settings" })} />}
           </Match>
         </Switch>
       </main>

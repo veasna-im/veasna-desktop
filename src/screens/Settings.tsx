@@ -7,8 +7,15 @@ import { DirectorySection, StandingSection } from "./Reputation";
 import { Backup } from "./Onboarding";
 import { DevicesSection } from "./Devices";
 import { BlockedSection } from "./Blocked";
+import { RelaysSection } from "./RelayAdmin";
 
-export function SettingsPage(props: { status: Status; tick: number; back: () => void; changed: () => void }) {
+export function SettingsPage(props: {
+  status: Status;
+  tick: number;
+  back: () => void;
+  changed: () => void;
+  openRelay: (relay: string) => void;
+}) {
   const [settings, { refetch }] = createResource(api.getSettings);
   const [words, setWords] = createSignal<string[] | null>(null);
   const [error, setError] = createSignal("");
@@ -87,6 +94,8 @@ export function SettingsPage(props: { status: Status; tick: number; back: () => 
               <DevicesSection tick={props.tick} />
 
               <BlockedSection tick={props.tick} />
+
+              <RelaysSection open={props.openRelay} />
 
               <Show when={settings()}>{(s) => <Notifications settings={s()} />}</Show>
 

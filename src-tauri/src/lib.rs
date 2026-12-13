@@ -5,6 +5,7 @@ mod avatar;
 mod drop;
 mod nearby;
 mod qr;
+mod relay_admin;
 mod settings;
 mod vault;
 mod words;
@@ -1498,6 +1499,15 @@ pub fn run() {
             nearby::nearby_answer,
             nearby::nearby_add_contact,
             nearby::nearby_messages,
+            relay_admin::relay_admin_link,
+            relay_admin::relay_admin_relays,
+            relay_admin::relay_admin_stats,
+            relay_admin::relay_admin_usage,
+            relay_admin::relay_admin_name,
+            relay_admin::relay_admin_audit,
+            relay_admin::relay_admin_admins,
+            relay_admin::relay_admin_action,
+            relay_admin::relay_admin_unlink,
             status,
             groups,
             create_group,

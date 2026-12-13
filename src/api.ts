@@ -321,6 +321,112 @@ export interface CoreEvent {
   id: number;
 }
 
+/** A relay this computer manages (PROTOCOL §9.7). */
+export interface LinkedRelay {
+  relay_url: string;
+  relay_id_hex: string;
+  label: string;
+  added_ms: number;
+  version: string;
+}
+
+export interface RelayStats {
+  version: string;
+  started_ms: number;
+  uptime_secs: number;
+  features: string[];
+  tls: boolean;
+  quic: boolean;
+  cert_expires_ms: number | null;
+  access: { mode: string; list_size: number; connections: number; endpoints: number; allowed_total: number; denied_total: number; over_capacity_total: number };
+  sessions: number;
+  max_sessions: number;
+  peak_connections: number;
+  traffic: { bytes_in: number; bytes_out: number; packets_in: number; packets_out: number; packets_dropped: number; bytes_rate_limited: number; conns_rate_limited: number };
+  mailbox: {
+    mailboxes: number;
+    max_mailboxes: number;
+    mail: number;
+    bytes: number;
+    max_bytes: number;
+    visitors: number;
+    badged: number;
+    blocked_roots: number;
+    online: number;
+    put: number;
+    fetched: number;
+    refused: Record<string, number>;
+    lookups_rate_limited: number;
+  } | null;
+  admin_requests: number;
+}
+
+/** One history point; counters are per minute (day) or per hour (month). */
+export interface RelaySample {
+  at_ms: number;
+  connections: number;
+  endpoints: number;
+  sessions: number;
+  mailboxes: number;
+  mail: number;
+  mail_bytes: number;
+  bytes_in: number;
+  bytes_out: number;
+  denied: number;
+  over_capacity: number;
+  put: number;
+  refused: number;
+}
+
+/** One account's mail on a relay. */
+export interface MailUsage {
+  mailbox: string;
+  root: string;
+  me: boolean;
+  contact_name: string;
+  at_name: string;
+  mail: number;
+  bytes: number;
+  oldest_ms: number | null;
+  newest_ms: number | null;
+  registered_ms: number;
+  last_seen_ms: number;
+  expires_ms: number;
+  max_mail: number;
+  max_bytes: number;
+  secured: boolean;
+  passes: number;
+  visitor: boolean;
+  pq_pinned: boolean;
+  badge: boolean;
+  level: number | null;
+}
+
+export interface RelayAudit {
+  at_ms: number;
+  admin: string;
+  action: string;
+  target: string;
+  detail: string;
+}
+
+export interface RelayAdmins {
+  admins: { id: string; label: string; added_ms: number; last_used_ms: number | null; you: boolean }[];
+  blocks: { endpoints: { id: string; at_ms: number; by: string }[]; roots: { id: string; at_ms: number; by: string }[] };
+}
+
+export type RelayAction =
+  | "clear_mailbox"
+  | "drop_mailbox"
+  | "block_endpoint"
+  | "unblock_endpoint"
+  | "block_root"
+  | "unblock_root"
+  | "reload"
+  | "prune"
+  | "invite"
+  | "revoke";
+
 /** Errors come back as plain sentences. */
 export function errorText(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : "Something went wrong.";
@@ -445,6 +551,19 @@ export const api = {
   nearbyAddContact: (keyHex: string) => invoke<boolean>("nearby_add_contact", { keyHex }),
   nearbyMessages: (keyHex: string) => invoke<NearbyMessage[]>("nearby_messages", { keyHex }),
   onNearby: (f: () => void): Promise<UnlistenFn> => listen<null>("nearby", () => f()),
+  /** Relays you run (PROTOCOL §9.7). */
+  relayAdminLink: (link: string) => invoke<LinkedRelay>("relay_admin_link", { link }),
+  relayAdminRelays: () => invoke<LinkedRelay[]>("relay_admin_relays"),
+  relayAdminStats: (relay: string, history: "none" | "day" | "month") =>
+    invoke<{ stats: RelayStats; history: RelaySample[] }>("relay_admin_stats", { relay, history }),
+  relayAdminUsage: (relay: string, sort: string, offset: number, limit: number) =>
+    invoke<{ total: number; rows: MailUsage[] }>("relay_admin_usage", { relay, sort, offset, limit }),
+  relayAdminName: (root: string) => invoke<string>("relay_admin_name", { root }),
+  relayAdminAudit: (relay: string, limit: number) => invoke<RelayAudit[]>("relay_admin_audit", { relay, limit }),
+  relayAdminAdmins: (relay: string) => invoke<RelayAdmins>("relay_admin_admins", { relay }),
+  relayAdminAction: (relay: string, action: RelayAction, target = "", label = "") =>
+    invoke<{ changed: number; bytes: number; invite: string }>("relay_admin_action", { relay, action, target, label }),
+  relayAdminUnlink: (relay: string) => invoke<void>("relay_admin_unlink", { relay }),
   onDrop: (f: (e: DropEvent) => void): Promise<UnlistenFn> => listen<DropEvent>("drop", (e) => f(e.payload)),
   onEvent: (f: (e: CoreEvent) => void): Promise<UnlistenFn> => listen<CoreEvent>("core", (e) => f(e.payload)),
   /** Why the code this device showed didn't work, in plain words. */
