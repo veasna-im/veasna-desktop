@@ -306,7 +306,10 @@ impl UiEvent {
             Event::ContactsChanged | Event::HistoryAdded { .. } => ("refresh", String::new(), 0),
             Event::DevicesChanged { root_hex } => ("devices", root_hex, 0),
             Event::GroupChanged { group_hex } => ("group", group_hex, 0),
-            Event::Duplicate | Event::Ignored | Event::RelaysChanged => return None,
+            Event::RelayAdminLinked => ("relay_admin", String::new(), 0),
+            Event::Duplicate | Event::Ignored | Event::RelaysChanged | Event::RelayAdminInvited => {
+                return None;
+            }
         };
         Some(Self { kind, contact_hex, id })
     }
@@ -1499,6 +1502,7 @@ pub fn run() {
             nearby::nearby_answer,
             nearby::nearby_add_contact,
             nearby::nearby_messages,
+            relay_admin::describe_link,
             relay_admin::relay_admin_link,
             relay_admin::relay_admin_relays,
             relay_admin::relay_admin_stats,

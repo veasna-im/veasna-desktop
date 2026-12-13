@@ -353,6 +353,10 @@ export interface RelayStats {
     badged: number;
     blocked_roots: number;
     online: number;
+    /** Devices online now and the most at once in the last day / month (0 from older relays). */
+    online_devices?: number;
+    peak_online_devices_day?: number;
+    peak_online_devices_month?: number;
     put: number;
     fetched: number;
     refused: Record<string, number>;
@@ -376,6 +380,20 @@ export interface RelaySample {
   over_capacity: number;
   put: number;
   refused: number;
+  /** 0 from older relays. */
+  online_devices?: number;
+}
+
+/** What a pasted or scanned link is (the Add box). */
+export interface LinkInfo {
+  kind: "contact" | "relay_admin" | "device_link" | "invalid" | "unknown";
+  name: string;
+  fingerprint: string;
+  /** The relay URL, for a relay admin invite. */
+  target: string;
+  known: boolean;
+  is_self: boolean;
+  error: string;
 }
 
 /** One account's mail on a relay. */
@@ -552,6 +570,7 @@ export const api = {
   nearbyMessages: (keyHex: string) => invoke<NearbyMessage[]>("nearby_messages", { keyHex }),
   onNearby: (f: () => void): Promise<UnlistenFn> => listen<null>("nearby", () => f()),
   /** Relays you run (PROTOCOL §9.7). */
+  describeLink: (text: string) => invoke<LinkInfo>("describe_link", { text }),
   relayAdminLink: (link: string) => invoke<LinkedRelay>("relay_admin_link", { link }),
   relayAdminRelays: () => invoke<LinkedRelay[]>("relay_admin_relays"),
   relayAdminStats: (relay: string, history: "none" | "day" | "month") =>

@@ -76,6 +76,79 @@ pub struct ActionDone {
     invite: String,
 }
 
+/// What a pasted or scanned link is, for the Add box (PROTOCOL §3.6). Never acts on it.
+#[derive(Clone, Debug, Serialize)]
+pub struct LinkInfo {
+    /// "contact", "relay_admin", "device_link", "invalid" or "unknown".
+    kind: &'static str,
+    /// The person's name, or the relay's host.
+    name: String,
+    fingerprint: String,
+    /// The relay's URL (relay admin), to open it when it is already linked.
+    target: String,
+    /// Already a contact / relay already linked here.
+    known: bool,
+    /// The card is this account's own.
+    is_self: bool,
+    error: String,
+}
+
+#[tauri::command]
+pub async fn describe_link(state: State<'_, App>, text: String) -> Res<LinkInfo> {
+    use veasna_proto::links::{LinkKind, link_kind};
+    let t = text.trim();
+    let info = |kind: &'static str| LinkInfo {
+        kind,
+        name: String::new(),
+        fingerprint: String::new(),
+        target: String::new(),
+        known: false,
+        is_self: false,
+        error: String::new(),
+    };
+    Ok(match link_kind(t) {
+        LinkKind::Unknown => info("unknown"),
+        LinkKind::DeviceLink => info("device_link"),
+        LinkKind::Contact => match veasna_proto::card::parse_link(t, crate::now()) {
+            Ok(card) => {
+                let node = state.node().await?;
+                let c = node.core();
+                let root = hex::encode(card.root_pub);
+                LinkInfo {
+                    name: card.name.clone(),
+                    fingerprint: veasna_proto::identity::identity_fingerprint(&card.root_pub),
+                    known: c.contacts().unwrap_or_default().iter().any(|x| x.root_hex == root),
+                    is_self: card.root_pub == c.root(),
+                    ..info("contact")
+                }
+            }
+            Err(_) => LinkInfo {
+                error: "This contact link can't be read. It may be cut off or too old. Ask for a new one."
+                    .into(),
+                ..info("invalid")
+            },
+        },
+        LinkKind::RelayAdmin => match veasna_proto::relay_admin::parse_admin_link(t) {
+            Ok(l) => {
+                let node = state.node().await?;
+                let known = matches!(node.core().linked_relay(&l.relay_url), Ok(Some(_)));
+                let host = l
+                    .relay_url
+                    .split("://")
+                    .nth(1)
+                    .and_then(|r| r.split('/').next())
+                    .map(str::to_string)
+                    .unwrap_or_else(|| l.relay_url.clone());
+                LinkInfo { name: host, target: l.relay_url, known, ..info("relay_admin") }
+            }
+            Err(_) => LinkInfo {
+                error: "This relay invite can't be read. Make a new one on the relay.".into(),
+                ..info("invalid")
+            },
+        },
+    })
+}
+
 /// Links a relay you run with the link (or QR code text) `veasna-relay admin invite` printed.
 #[tauri::command]
 pub async fn relay_admin_link(state: State<'_, App>, link: String) -> Res<LinkedView> {

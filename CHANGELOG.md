@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add from a link (🔗 next to ＋ in the sidebar): paste a Veasna link or scan its QR code, and see what it is before anything happens: a contact (with their identity to compare, and a request to send), a relay admin invite (link the relay), or a new device asking to join. Pairing codes stay under Add a contact.
+- Relays you run appears in Settings only once a relay is linked, and there is no invite box there any more: paste the invite in Add from a link. When one of your devices links a relay, your other devices get access by themselves, each with a key of its own.
+- A relay's Overview shows devices online now, with the day's and month's highest, and a Devices online chart (relays from this version on).
 - Relays you run (Settings → Relays you run): paste the admin invite your relay printed (`veasna-relay admin invite`) to link it, then see how it is doing (uptime, connections, traffic, mailboxes, mail waiting, a day or a month of history, refused mail), who uses how much mail space (you, your contacts and @@names by name), its admins and log. Clear or remove an account's mailbox, block or unblock an account, reload, remove expired mail, invite or remove another admin, and unlink. It never shows what messages say or who sent them.
 - Quick Drop: drag files or folders from the Finder or Explorer onto one of your devices to send them (with one device nearby, anywhere on the page works).
 - Nearby: a dot on the 📡 button when someone waved, and a notification when the window is in the background.

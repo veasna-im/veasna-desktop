@@ -15,12 +15,14 @@ import { GroupPage } from "./GroupPage";
 import { QuickDrop } from "./QuickDrop";
 import { Nearby } from "./Nearby";
 import { RelayPage } from "./RelayAdmin";
+import { AddLink } from "./AddLink";
 import { groupChat, groupPreview } from "../lib/group";
 
 type View =
   | { kind: "chat"; root: string }
   | { kind: "profile"; root: string }
   | { kind: "add" }
+  | { kind: "link" }
   | { kind: "group"; root?: string }
   | { kind: "settings" }
   | { kind: "relay"; relay: string }
@@ -103,6 +105,9 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
             </button>
             <button class="icon" aria-label="Add a contact" title="Add a contact" onClick={() => setView({ kind: "add" })}>
               ＋
+            </button>
+            <button class="icon" aria-label="Add from a link" title="Add from a link: contacts, relay invites, new devices" onClick={() => setView({ kind: "link" })}>
+              🔗
             </button>
             <button
               class="icon dot-host"
@@ -219,6 +224,19 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
                 refetch();
                 setView({ kind: "chat", root });
               }}
+            />
+          </Match>
+          <Match when={view().kind === "link"}>
+            <AddLink
+              back={() => setView({ kind: "none" })}
+              contactAdded={(root) => {
+                refetch();
+                setView({ kind: "chat", root });
+              }}
+              openChat={(root) => setView({ kind: "chat", root })}
+              openRelay={(relay) => setView({ kind: "relay", relay })}
+              openDevices={() => setView({ kind: "settings" })}
+              openAddContact={() => setView({ kind: "add" })}
             />
           </Match>
           <Match when={view().kind === "nearby"}>

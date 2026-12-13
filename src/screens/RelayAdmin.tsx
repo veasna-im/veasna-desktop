@@ -22,38 +22,20 @@ function host(url: string): string {
   }
 }
 
-/** Settings → Relays you run. */
-export function RelaysSection(props: { open: (relay: string) => void }) {
+/** Settings → Relays you run: shown only once a relay is linked (through Add from a link, or by
+ * another of your devices). */
+export function RelaysSection(props: { open: (relay: string) => void; tick: number }) {
   const [relays, { refetch }] = createResource(api.relayAdminRelays);
-  const [link, setLink] = createSignal("");
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal("");
-
-  const submit = async (e: Event) => {
-    e.preventDefault();
-    if (!link().trim()) return;
-    setError("");
-    setBusy(true);
-    try {
-      const r = await api.relayAdminLink(link().trim());
-      setLink("");
-      refetch();
-      props.open(r.relay_url);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
+  createEffect(on(() => props.tick, () => refetch(), { defer: true }));
 
   return (
-    <section class="section" aria-labelledby="relays-title">
-      <h3 id="relays-title">Relays you run</h3>
-      <p class="muted">
-        If you run a Veasna relay, link it here to see how it is doing and who uses how much of its mail space. It never shows
-        what messages say or who sent them.
-      </p>
-      <Show when={(relays() ?? []).length > 0}>
+    <Show when={(relays() ?? []).length > 0}>
+      <section class="section" aria-labelledby="relays-title">
+        <h3 id="relays-title">Relays you run</h3>
+        <p class="muted">
+          How your relays are doing and who uses how much of their mail space. They never show what messages say or who sent
+          them. To link another, paste its admin invite in Add from a link.
+        </p>
         <ul class="device-list">
           <For each={relays()}>
             {(r: LinkedRelay) => (
@@ -69,33 +51,8 @@ export function RelaysSection(props: { open: (relay: string) => void }) {
             )}
           </For>
         </ul>
-      </Show>
-      <form onSubmit={submit}>
-        <label class="field">
-          <span>Admin invite</span>
-          <input
-            type="text"
-            value={link()}
-            onInput={(e) => setLink(e.currentTarget.value)}
-            placeholder="veasna://relay-admin?…"
-            autocomplete="off"
-            spellcheck={false}
-          />
-        </label>
-        <p class="hint">
-          On the relay's computer, run <code>veasna-relay admin invite</code> and paste the link it prints. It works once,
-          for 15 minutes.
-        </p>
-        <button class="primary" type="submit" disabled={busy() || !link().trim()}>
-          {busy() ? "Linking…" : "Link relay"}
-        </button>
-      </form>
-      <Show when={error()}>
-        <p class="error" role="alert">
-          {error()}
-        </p>
-      </Show>
-    </section>
+      </section>
+    </Show>
   );
 }
 
@@ -242,6 +199,13 @@ function Overview(props: { relay: string; tick: number; run: Run }) {
           <>
             <div class="stat-grid">
               <Stat label="Running for" value={uptime(s().uptime_secs)} sub={`version ${s().version}`} />
+              <Show when={m()?.online_devices !== undefined}>
+                <Stat
+                  label="Devices online"
+                  value={count(m()?.online_devices ?? 0)}
+                  sub={`${count(m()?.online ?? 0)} accounts · highest ${count(m()?.peak_online_devices_day ?? 0)} today, ${count(m()?.peak_online_devices_month ?? 0)} this month`}
+                />
+              </Show>
               <Stat label="Connected now" value={count(s().access.connections)} sub={`highest ${count(s().peak_connections)}`} />
               <Stat label="Traffic" value={`${humanSize(s().traffic.bytes_in)} in`} sub={`${humanSize(s().traffic.bytes_out)} out`} />
               <Show when={m()}>
@@ -287,6 +251,13 @@ function Overview(props: { relay: string; tick: number; run: Run }) {
               </div>
             </div>
             <Show when={(d().history ?? []).length > 1} fallback={<p class="muted">History builds up while the relay runs.</p>}>
+              <Show when={(d().history ?? []).some((h) => (h.online_devices ?? 0) > 0)}>
+                <Chart
+                  title="Devices online"
+                  values={series((h) => h.online_devices ?? 0)}
+                  describe={describe(series((h) => h.online_devices ?? 0))}
+                />
+              </Show>
               <Chart title="Connected" values={series((h) => h.connections)} describe={describe(series((h) => h.connections))} />
               <Chart title="Mail waiting" values={series((h) => h.mail)} describe={describe(series((h) => h.mail))} />
               <Chart

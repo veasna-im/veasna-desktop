@@ -95,7 +95,7 @@ export function SettingsPage(props: {
 
               <BlockedSection tick={props.tick} />
 
-              <RelaysSection open={props.openRelay} />
+              <RelaysSection open={props.openRelay} tick={props.tick} />
 
               <Show when={settings()}>{(s) => <Notifications settings={s()} />}</Show>
 
