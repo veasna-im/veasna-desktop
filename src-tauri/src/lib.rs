@@ -3,6 +3,8 @@
 
 mod avatar;
 mod drop;
+#[cfg(feature = "inspect")]
+mod inspect;
 mod nearby;
 mod pictures;
 mod qr;
@@ -1532,6 +1534,15 @@ fn restart<'a>(
     })
 }
 
+/// The window's answer to a command the inspect build ran there (a no-op in other builds).
+#[tauri::command]
+fn inspect_answer(id: u64, ok: bool, value: serde_json::Value) {
+    #[cfg(feature = "inspect")]
+    inspect::answer(id, ok, value);
+    #[cfg(not(feature = "inspect"))]
+    let _ = (id, ok, value);
+}
+
 pub fn run() {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -1549,6 +1560,8 @@ pub fn run() {
                 None => app.path().app_data_dir()?,
             };
             std::fs::create_dir_all(&data)?;
+            #[cfg(feature = "inspect")]
+            inspect::start(app.handle(), &data);
             app.manage(App {
                 data,
                 node: Mutex::new(None),
@@ -1651,6 +1664,7 @@ pub fn run() {
             get_settings,
             set_notify,
             set_settings,
+            inspect_answer,
         ])
         .build(tauri::generate_context!());
     let app = match result {

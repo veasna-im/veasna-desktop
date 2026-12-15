@@ -36,6 +36,11 @@ rqrr = "0.11.0"
 image = { version = "0.25.9", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 tauri-plugin-notification = "2"
 
+[features]
+# Veasna Lite Inspect: a test build an AI coding agent on this computer can drive (src/inspect.rs).
+# Only scripts/mac-inspect-install.sh turns it on; release builds never do.
+inspect = []
+
 [dev-dependencies]
 tempfile = "3"
 

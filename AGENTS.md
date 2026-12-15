@@ -23,6 +23,17 @@ npm run lint && npm run typecheck && npm test
 cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
 ```
 
+## Inspect build (for agents testing the app)
+
+`scripts/mac-inspect-install.sh` builds **Veasna Lite Inspect** (`--features inspect`): its own app
+and data folder (`im.veasna.lite.inspect`), with a small MCP server on `127.0.0.1:47751/mcp` that
+an agent on the same computer can use. The token and a ready `claude mcp add` line are in
+`inspect.json` in its data folder. Tools: `status`, `key_store`, `commands`, `invoke` (the app's
+own commands; ones that show or replace the 24 words or keys are refused, and secret-looking
+fields are hidden). `key_store` with `file` moves the database key from the keychain into
+`db.key` (only this user can read it) and back with `keychain`, so rebuilds never stop at the
+keychain's "Allow" prompt. Release builds never turn the feature on.
+
 ## Pull requests
 
 Include screenshots of every UI change, in light and dark mode. Say which parts an AI wrote or
