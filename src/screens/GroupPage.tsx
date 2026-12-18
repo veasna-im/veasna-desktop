@@ -1,3 +1,4 @@
+import { ChatPaper } from "../ui/Appearance";
 // A new group, or an existing group's name and people: pick contacts, rename, leave.
 import { createSignal, For, Show } from "solid-js";
 import { api, errorText, MAX_GROUP, type Contact, type Group } from "../api";
@@ -91,6 +92,7 @@ export function GroupPage(props: {
         </div>
       </header>
       <div class="page">
+        <Show when={g()?.uid_hex}>{id => <ChatPaper root={id()} />}</Show>
         <Show
           when={!g()?.left}
           fallback={

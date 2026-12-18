@@ -20,8 +20,7 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-theme="dark"] {
     --brand: #6b8cff;
     --brand-strong: #8aa5ff; /* 7.5:1 on --bg */
     --on-brand: #0b1020;
@@ -36,7 +35,6 @@
     --danger: #ff8a80;
     --ok: #6fd39a;
     --focus: #a9bcff;
-  }
 }
 
 * {
@@ -1269,11 +1267,9 @@ label.check.pick:hover {
   min-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  .badge.tester .fill {
+:root[data-theme="dark"] .badge.tester .fill {
     stroke: #ffffff;
     stroke-width: 0.6;
-  }
 }
 
 /* --- Own devices and linking (Settings → Your devices, onboarding) --- */
@@ -2124,3 +2120,19 @@ select {
   font-size: 0.8rem;
   border-radius: 6px;
 }
+
+.look { display:grid; gap:16px; min-width:0; }
+.look fieldset { min-width:0; padding:0; margin:0; border:0; }
+.look legend { margin-bottom:8px; font-weight:600; }
+.look-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.look-row button,.look-row input { min-width:44px; min-height:44px; }
+.look-row span { display:block; width:24px; height:24px; border-radius:100%; }
+.look [aria-pressed=true] { border-color:var(--brand); box-shadow:0 0 0 2px var(--brand); position:relative; }
+.look [aria-pressed=true]::after { content:"✓"; background:var(--brand-strong); color:var(--on-brand); position:absolute; top:-5px; right:-4px; font-size:12px; border-radius:50%; width:18px; line-height:18px; }
+.paper-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,88px),1fr)); gap:10px; }
+.paper-grid button { display:grid; gap:6px; font-size:.85rem; padding:6px; }
+.paper-grid span { height:54px; display:grid; place-items:center; font-size:22px; border-radius:7px; }
+.look-preview { min-height:145px; display:flex; flex-direction:column; justify-content:center; gap:10px; padding:18px; border-radius:16px; border:1px solid var(--border); }
+.look-preview .msg { box-shadow:0 3px 10px #16244112; }
+.look-preview .msg,.messages .rich-text { font-size:var(--message-scale,100%); }
+.look input[type=range] { width:100%; accent-color:var(--brand-strong); }

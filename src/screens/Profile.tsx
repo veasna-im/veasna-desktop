@@ -1,3 +1,4 @@
+import { ChatPaper } from "../ui/Appearance";
 // A contact's profile: picture, name and badges, reputation, and the numbers to check who they are.
 import { createEffect, createResource, createSignal, For, on, Show } from "solid-js";
 import { api, errorText, type Person } from "../api";
@@ -54,6 +55,7 @@ export function Profile(props: { root: string; tick: number; back: () => void; c
         </div>
       </header>
       <div class="page">
+        <ChatPaper root={props.root} />
         <Show when={person()}>
           {(p) => <Card p={p()} tick={props.tick} checking={checking()} />}
         </Show>

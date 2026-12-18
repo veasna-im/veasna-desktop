@@ -547,6 +547,7 @@ export const api = {
       replyTo: replyTo ?? null,
     }),
   fileInfoPreview: (path: string) => invoke<StagedFileInfo>("file_info_preview", { path }),
+  wallpaper: (rootHex: string, value?: string) => invoke<string>("wallpaper", { rootHex, value }),
   pinMessage: (rootHex: string, messageId: number) => invoke<void>("pin_message", { rootHex, messageId }),
   unpinMessage: (rootHex: string, messageId: number) => invoke<void>("unpin_message", { rootHex, messageId }),
   pinnedMessages: (rootHex: string) => invoke<Message[]>("pinned_messages", { rootHex }),

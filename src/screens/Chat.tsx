@@ -1,3 +1,4 @@
+import { chatSurface } from "../ui/Appearance";
 // One chat: its messages, pinned bar, staged attachments, drag-drop, and the composer.
 // A pending request shows accept / block instead.
 import { createEffect, createMemo, createResource, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
@@ -112,6 +113,9 @@ export function Chat(props: {
   openProfile: () => void;
 }) {
   const root = () => props.contact.root_hex;
+  const [paper] = createResource(() => [root(), props.tick] as const, async ([id]) => {
+    try { return { id, value: await api.wallpaper(id) }; } catch { return undefined; }
+  });
   const group = () => props.contact.group;
   /** Who wrote a message, for the line above it and screen readers. */
   const from = (m: Message) => {
@@ -610,6 +614,7 @@ export function Chat(props: {
       <Show when={props.contact.state === "approved"}>
         <ol
           class="messages"
+          style={{ background: chatSurface(paper()?.id === root() ? paper()?.value : undefined) }}
           ref={list}
           onScroll={onScroll}
           aria-label={group() ? `Messages in ${props.contact.name}` : `Messages with ${props.contact.name}`}

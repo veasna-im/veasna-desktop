@@ -1158,6 +1158,17 @@ async fn file_info_preview(path: String) -> Res<StagedFileInfo> {
 }
 
 #[tauri::command]
+async fn wallpaper(state: State<'_, App>, root_hex: String, value: Option<String>) -> Res<String> {
+    let node = state.node().await?;
+    let chat = root_of(&root_hex)?;
+    let mut core = node.core();
+    if let Some(v) = value {
+        core.set_wallpaper(&chat, &v, now()).map_err(plain)?;
+    }
+    core.wallpaper(&chat).map_err(plain)
+}
+
+#[tauri::command]
 async fn pin_message(state: State<'_, App>, root_hex: String, message_id: i64) -> Res<()> {
     let node = state.node().await?;
     node.core().pin_message(&root_of(&root_hex)?, message_id, now()).map_err(plain)
@@ -1905,6 +1916,7 @@ pub fn run() {
             send_files,
             send_file_bytes,
             file_info_preview,
+            wallpaper,
             pin_message,
             unpin_message,
             pinned_messages,

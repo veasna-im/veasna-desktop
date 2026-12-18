@@ -1,3 +1,4 @@
+import { Appearance } from "../ui/Appearance";
 // Settings: who I am, the backup, and how this computer reaches others.
 import { createResource, createSignal, onMount, Show, untrack } from "solid-js";
 import { api, errorText, type Person, type Settings, type Status } from "../api";
@@ -71,6 +72,7 @@ export function SettingsPage(props: {
           when={words()}
           fallback={
             <>
+              <Appearance />
               <You tick={props.tick} changed={props.changed} />
 
               <section class="section" aria-labelledby="backup-title">
