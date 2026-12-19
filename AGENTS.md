@@ -38,3 +38,9 @@ keychain's "Allow" prompt. Release builds never turn the feature on.
 
 Include screenshots of every UI change, in light and dark mode. Say which parts an AI wrote or
 helped with.
+
+## Coding guidelines
+
+Read `CODING-GUIDELINES.md` before you write code. It holds the rules shared by every Nokor IM and
+Veasna Messenger repository: where code goes, errors, sync loops, compatibility, style by
+language and pull requests. Run its checklist before you open a pull request.
