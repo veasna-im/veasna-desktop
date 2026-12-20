@@ -38,6 +38,13 @@ tauri-plugin-notification = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 url = "2.5"
 
+# Sticker cut-out (src/cutout.rs): the system's subject lifting, macOS 14 and later.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", default-features = false, features = ["std"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSIndexSet"] }
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-video", "VNGenerateForegroundInstanceMaskRequest", "VNObservation", "VNRequest", "VNRequestHandler"] }
+objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn"] }
+
 [features]
 # Veasna Lite Inspect: a test build an AI coding agent on this computer can drive (src/inspect.rs).
 # Only scripts/mac-inspect-install.sh turns it on; release builds never do.
@@ -47,7 +54,8 @@ inspect = []
 tempfile = "3"
 
 [lints.rust]
-unsafe_code = "forbid"
+# Denied everywhere but cutout.rs, which calls Apple Vision (sticker cut-out on macOS 14+).
+unsafe_code = "deny"
 
 [lints.clippy]
 unwrap_used = "warn"

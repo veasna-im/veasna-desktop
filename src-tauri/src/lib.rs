@@ -2,6 +2,7 @@
 //! protocol logic: it asks these commands and renders what they return (AGENTS.md rule 1).
 
 mod avatar;
+mod cutout;
 mod drop;
 #[cfg(feature = "inspect")]
 mod inspect;
@@ -2149,6 +2150,7 @@ pub fn run() {
             stickers::sticker_file,
             stickers::sticker_pack,
             stickers::make_stickers,
+            stickers::sticker_cutout_available,
             stickers::publish_sticker_pack,
             stickers::my_sticker_packs,
             stickers::remove_sticker_pack,

@@ -672,8 +672,10 @@ export const api = {
   stickerPack: (src: string, pack: string, relays: string[] = []) =>
     invoke<string>("sticker_pack", { src, pack, relays }),
   /** Makes picked pictures into sticker files (512 px WebP, base64) for the pack maker. */
-  makeStickers: (paths: string[]) =>
-    invoke<{ webp: string; w: number; h: number; name: string; error: string | null }[]>("make_stickers", { paths }),
+  makeStickers: (paths: string[], cutout = false) =>
+    invoke<{ webp: string; w: number; h: number; name: string; error: string | null }[]>("make_stickers", { paths, cutout }),
+  /** Whether this computer can cut the subject out of a picture (macOS 14 and later). */
+  stickerCutoutAvailable: () => invoke<boolean>("sticker_cutout_available"),
   /** Publishes one of your own packs to your relays (PROTOCOL §5.6.3); returns its JSON. */
   publishStickerPack: (
     pack: string,

@@ -362,6 +362,9 @@ interface Draft {
 
 const MAX_PACK = 100;
 
+/** Remembers the maker's "Cut out the subject" choice; on unless turned off. */
+const CUTOUT_KEY = "veasna.stickers.cutout";
+
 /** The sticker maker (PROTOCOL §5.6.3): pick pictures, give each an emoji, publish the pack to
  *  your relays. With `pack`, edits one of your packs (a new version). */
 export function MakePack(props: { pack?: Pack; onClose: () => void }) {
@@ -373,6 +376,9 @@ export function MakePack(props: { pack?: Pack; onClose: () => void }) {
   const [busy, setBusy] = createSignal("");
   const [error, setError] = createSignal("");
   const [done, setDone] = createSignal(false);
+  // Cut out the subject: on by default where this computer can (macOS 14 and later); none elsewhere.
+  const [canCut] = createResource(() => api.stickerCutoutAvailable().catch(() => false));
+  const [cutout, setCutout] = createSignal(localStorage.getItem(CUTOUT_KEY) !== "0");
   onMount(async () => {
     dialog.showModal();
     const p = props.pack;
@@ -402,7 +408,7 @@ export function MakePack(props: { pack?: Pack; onClose: () => void }) {
     if (!paths.length || room <= 0) return;
     setBusy("Making stickers…");
     try {
-      const made = await api.makeStickers(paths.slice(0, room));
+      const made = await api.makeStickers(paths.slice(0, room), !!canCut() && cutout());
       const bad = made.filter((m) => m.error);
       const list = [...drafts()];
       for (const m of made) {
@@ -534,6 +540,23 @@ export function MakePack(props: { pack?: Pack; onClose: () => void }) {
             )}
           </For>
         </ul>
+        <Show when={canCut()}>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={cutout()}
+              onChange={(e) => {
+                setCutout(e.currentTarget.checked);
+                localStorage.setItem(CUTOUT_KEY, e.currentTarget.checked ? "1" : "0");
+              }}
+            />
+            Cut out the subject
+          </label>
+          <p class="muted small">
+            Removes the background from new pictures on this computer. When nothing stands out, the whole picture is
+            used.
+          </p>
+        </Show>
         <p class="muted small" aria-live="polite">
           {busy() || `${drafts().length} of ${MAX_PACK} stickers`}
         </p>

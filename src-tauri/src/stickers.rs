@@ -66,9 +66,18 @@ pub struct Made {
     error: Option<String>,
 }
 
-/// Makes each picked picture into a sticker file (512 px WebP under 256 KiB), PROTOCOL §5.6.3.
+/// Whether this computer can cut the subject out of a picture (macOS 14 and later).
 #[tauri::command]
-pub async fn make_stickers(paths: Vec<String>) -> Res<Vec<Made>> {
+pub fn sticker_cutout_available() -> bool {
+    crate::cutout::available()
+}
+
+/// Makes each picked picture into a sticker file (512 px WebP under 256 KiB), PROTOCOL §5.6.3.
+/// With `cutout`, the subject is lifted out of each picture first where this computer can; a
+/// picture with no clear subject is used whole.
+#[tauri::command]
+pub async fn make_stickers(paths: Vec<String>, cutout: Option<bool>) -> Res<Vec<Made>> {
+    let cutout = cutout.unwrap_or(false) && crate::cutout::available();
     tauri::async_runtime::spawn_blocking(move || {
         paths
             .into_iter()
@@ -83,6 +92,7 @@ pub async fn make_stickers(paths: Vec<String>) -> Res<Vec<Made>> {
                     .filter(|m| m.len() as usize <= veasna_core::sticker_maker::MAX_SOURCE_BYTES)
                     .and_then(|_| std::fs::read(&p).ok())
                     .ok_or_else(|| "That picture is too big or can't be read.".to_string())
+                    .map(|d| if cutout { crate::cutout::cut_out(&d).unwrap_or(d) } else { d })
                     .and_then(|d| veasna_core::sticker_maker::make_sticker(&d));
                 match made {
                     Ok(m) => Made {
