@@ -153,6 +153,10 @@ export interface GroupMember {
   me: boolean;
   /** One of your contacts. */
   contact: boolean;
+  /** An admin of the group (PROTOCOL §4.8.7). */
+  admin: boolean;
+  /** Their app supports group admins. */
+  supports_admin: boolean;
 }
 
 /** A group chat (PROTOCOL §4.8). Its uid_hex stands wherever a chat takes a contact's root. */
@@ -163,9 +167,31 @@ export interface Group {
   members: GroupMember[];
   /** You left: the history stays, nothing is sent or received. */
   left: boolean;
+  /** An admin took you out (also `left`). */
+  removed: boolean;
+  /** Admins' roots. Empty: a group without admins, which every member may change. */
+  admins: string[];
+  /** You are an admin. */
+  i_admin: boolean;
+  /** Every member's app supports admins: only then are admin tools and invites shown. */
+  all_support_admin: boolean;
+  /** The last change that was refused, in plain words; empty when none. */
+  notice: string;
   last: Message | null;
   unread: number;
   updated_ms: number;
+}
+
+/** An invite into a group, waiting for your answer (PROTOCOL §4.8.8). */
+export interface GroupInvite {
+  group_hex: string;
+  title: string;
+  from_hex: string;
+  from_name: string;
+  members: string[];
+  admins: string[];
+  received_ms: number;
+  expires_ms: number;
 }
 
 /** The most people in a group, you included. */
@@ -395,6 +421,7 @@ export interface CoreEvent {
     | "refresh"
     | "devices"
     | "group"
+    | "group_invite"
     | "paired"
     | "pair_failed";
   contact_hex: string;
@@ -669,6 +696,14 @@ export const api = {
   updateGroup: (uidHex: string, title: string | null, members: string[] | null) =>
     invoke<Group>("update_group", { uidHex, title, members }),
   leaveGroup: (uidHex: string) => invoke<void>("leave_group", { uidHex }),
+  /** Becomes the admin of a group that has none. */
+  claimGroupAdmin: (uidHex: string) => invoke<Group>("claim_group_admin", { uidHex }),
+  /** Makes members admins too; admins are never taken away. */
+  makeGroupAdmins: (uidHex: string, members: string[]) => invoke<Group>("make_group_admins", { uidHex, members }),
+  /** Invites a contact; they join when they accept. */
+  inviteToGroup: (uidHex: string, rootHex: string) => invoke<void>("invite_to_group", { uidHex, rootHex }),
+  groupInvites: () => invoke<GroupInvite[]>("group_invites"),
+  answerGroupInvite: (groupHex: string, accept: boolean) => invoke<void>("answer_group_invite", { groupHex, accept }),
   /** Sends a message (its text or file) on to these contacts. Returns how many got it. */
   forward: (messageId: number, to: string[]) => invoke<number>("forward", { messageId, to }),
   /** How these contacts are (PROTOCOL §9.8); their relays are asked at most once a minute each. */

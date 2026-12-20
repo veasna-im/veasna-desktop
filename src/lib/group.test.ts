@@ -8,11 +8,12 @@ const msg = (o: Partial<Message>): Message => ({
   sender_hex: "bb", sender_name: "Bobby", ...o,
 });
 const group = (o: Partial<Group> = {}): Group => ({
-  uid_hex: "ff", title: "Trip", epoch: 1, left: false, last: null, unread: 2, updated_ms: 0,
+  uid_hex: "ff", title: "Trip", epoch: 1, left: false, removed: false, last: null, unread: 2, updated_ms: 0,
+  admins: ["aa"], i_admin: true, all_support_admin: true, notice: "",
   members: [
-    { root_hex: "aa", name: "Me", me: true, contact: false },
-    { root_hex: "bb", name: "Bob", me: false, contact: true },
-    { root_hex: "cc", name: "", me: false, contact: false },
+    { root_hex: "aa", name: "Me", me: true, contact: false, admin: true, supports_admin: true },
+    { root_hex: "bb", name: "Bob", me: false, contact: true, admin: false, supports_admin: true },
+    { root_hex: "cc", name: "", me: false, contact: false, admin: false, supports_admin: true },
   ],
   ...o,
 });
@@ -27,6 +28,7 @@ describe("groups", () => {
   it("counts people and says when you left", () => {
     expect(memberLine(group())).toBe("3 people");
     expect(memberLine(group({ left: true }))).toBe("You left this group");
+    expect(memberLine(group({ left: true, removed: true }))).toBe("You were removed from this group");
   });
   it("shows a group as an approved chat without unread once left", () => {
     expect(groupChat(group()).state).toBe("approved");

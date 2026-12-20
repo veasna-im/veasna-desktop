@@ -1,7 +1,7 @@
 // The main window: contacts and chats on the left, the open chat (or a page) on the right.
 import { createResource, createSignal, For, type JSX, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { Search } from "./Search";
-import { api, errorText, type Contact, type Status } from "../api";
+import { api, errorText, type Contact, type GroupInvite, type Status } from "../api";
 import { messageTime, preview } from "../lib/format";
 import { Avatar } from "../ui/Avatar";
 import { Badges } from "../ui/Badges";
@@ -34,9 +34,11 @@ type View =
 export function Main(props: { status: Status; refreshStatus: () => void }) {
   const [people, { refetch: refetchPeople }] = createResource(api.contacts);
   const [groups, { refetch: refetchGroups }] = createResource(api.groups);
+  const [invites, { refetch: refetchInvites }] = createResource(api.groupInvites);
   const refetch = () => {
     refetchPeople();
     refetchGroups();
+    refetchInvites();
   };
   // Contacts and groups together: a group is a chat whose root is its id.
   const contacts = () => (people() ? [...people()!, ...(groups() ?? []).map(groupChat)] : undefined);
@@ -58,6 +60,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
       const who = contacts()?.find((c) => c.root_hex === e.contact_hex)?.name ?? "Someone";
       if (e.kind === "request") setAnnounce(`${who} wants to chat with you.`);
       if (e.kind === "accepted") setAnnounce(`${who} accepted your request.`);
+      if (e.kind === "group_invite") setAnnounce("You have an invite to a group.");
     });
     const countWaves = () =>
       api
@@ -156,6 +159,11 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
         </Show>
         <Search contacts={contacts() ?? []} tick={tick()} open={(r) => setView({ kind: "chat", root: r })} searching={setSearching} />
         <div class="list" role="presentation" hidden={searching()}>
+          <Invites items={invites() ?? []} contacts={contacts() ?? []} answered={(uid, joined) => {
+            refetch();
+            if (joined) setAnnounce("You accepted. You'll be in the group once its admin adds you.");
+            void uid;
+          }} />
           <Group title="Wants to chat" tick={tick()} items={byState("requested_in")} view={view()} open={(r) => setView({ kind: "chat", root: r })} sub={(c) => c.note || "New contact request"} />
           <Group
             title="Chats"
@@ -283,6 +291,65 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
         {announce()}
       </div>
     </div>
+  );
+}
+
+/** Invites into groups, waiting for an answer (PROTOCOL §4.8.8). Nothing joins until you accept. */
+function Invites(props: { items: GroupInvite[]; contacts: Contact[]; answered: (uid: string, joined: boolean) => void }) {
+  const [error, setError] = createSignal("");
+  const [busy, setBusy] = createSignal("");
+  const nameOf = (root: string) => props.contacts.find((c) => c.root_hex === root)?.name;
+  const answer = async (i: GroupInvite, accept: boolean) => {
+    setError("");
+    setBusy(i.group_hex);
+    try {
+      await api.answerGroupInvite(i.group_hex, accept);
+      props.answered(i.group_hex, accept);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy("");
+    }
+  };
+  const people = (i: GroupInvite) => {
+    const known = i.members.map(nameOf).filter((n): n is string => !!n);
+    const rest = i.members.length - known.length;
+    return known.length ? `${known.join(", ")}${rest > 0 ? ` and ${rest} more` : ""}` : `${i.members.length} people`;
+  };
+  return (
+    <Show when={props.items.length > 0}>
+      <h2 class="section-title">Group invites</h2>
+      <ul class="list" style={{ padding: 0 }}>
+        <For each={props.items}>
+          {(i) => (
+            <li class="invite" aria-labelledby={`invite-${i.group_hex}`}>
+              <span class="text">
+                <span class="name" id={`invite-${i.group_hex}`}>
+                  <GroupIcon />
+                  <span class="name-text">{i.title || "A group"}</span>
+                </span>
+                <span class="sub">
+                  {i.from_name} invites you · {people(i)}
+                </span>
+              </span>
+              <span class="row">
+                <button class="primary" disabled={busy() === i.group_hex} onClick={() => answer(i, true)}>
+                  Join
+                </button>
+                <button disabled={busy() === i.group_hex} onClick={() => answer(i, false)}>
+                  Decline
+                </button>
+              </span>
+            </li>
+          )}
+        </For>
+      </ul>
+      <Show when={error()}>
+        <p class="error" role="alert">
+          {error()}
+        </p>
+      </Show>
+    </Show>
   );
 }
 

@@ -414,6 +414,34 @@ button.large {
   text-overflow: ellipsis;
 }
 
+/* A group invite in the chat list: its words, then Join and Decline (PROTOCOL §4.8.8). */
+.list li.invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+}
+
+.list li.invite .text {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.list li.invite button {
+  width: auto;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.list li.invite button.primary {
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
+  color: var(--on-brand);
+}
+
 .list .sub-sender {
   font-weight: 500;
   color: var(--text);

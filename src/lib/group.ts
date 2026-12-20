@@ -21,6 +21,7 @@ export function groupChat(g: Group): Contact {
 /** "You, Ana and 3 others" style line under a group's name. */
 export function memberLine(g: Group): string {
   const n = g.members.length;
+  if (g.removed) return "You were removed from this group";
   if (g.left) return "You left this group";
   return n === 1 ? "Only you" : `${n} people`;
 }
