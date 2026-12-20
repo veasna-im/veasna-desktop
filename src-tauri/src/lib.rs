@@ -15,6 +15,7 @@ mod qr;
 mod relay_admin;
 mod saved;
 mod settings;
+mod stickers;
 mod vault;
 mod video;
 mod words;
@@ -250,6 +251,8 @@ fn window_in_front(app: &AppHandle) -> bool {
 fn alert_text(name: &str, m: &Message, text: bool) -> (String, String) {
     let body = match (&m.file, text) {
         (Some(_), _) if m.voice.is_some() => "Voice message".to_string(),
+        _ if m.sticker.is_some() && text => format!("{} Sticker", m.text),
+        _ if m.sticker.is_some() => "Sticker".to_string(),
         (Some(f), true) => format!("Sent a file: {}", f.file_name),
         (Some(_), false) => "Sent a file".to_string(),
         (None, true) => m.text.chars().take(200).collect(),
@@ -2087,6 +2090,9 @@ pub fn run() {
             send_voice,
             audio,
             mark_played,
+            stickers::send_sticker,
+            stickers::sticker_file,
+            stickers::sticker_pack,
             mark_read,
             forward,
             person,

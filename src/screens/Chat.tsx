@@ -5,7 +5,7 @@ import { createEffect, createMemo, createResource, createSignal, For, on, onClea
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { albumLabel, albumOf, columns, rows } from "../lib/album";
-import { api, errorText, type Contact, type FileInfo, type Message, type TransferEvent } from "../api";
+import { api, errorText, type Contact, type FileInfo, type Message, type Sticker, type TransferEvent } from "../api";
 import { humanSize, humanSpeed, messageTime } from "../lib/format";
 import { directNote, onItsWay } from "../lib/files";
 import { isPhoto, sendMode } from "../lib/staging";
@@ -22,6 +22,8 @@ import { Loads, sideFor, whenNear } from "../lib/lazy";
 import { thumbUrl } from "../lib/media";
 import { MediaFrame } from "../ui/MediaFrame";
 import { Player } from "../ui/Player";
+import { PackSheet, StickerBubble, StickerImage, StickerPicker } from "../stickers/Stickers";
+import { builtinPacks, matchStickers, noteRecent, singleEmoji } from "../stickers/data";
 
 const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏"];
 const MAX_STAGED = 10;
@@ -139,6 +141,7 @@ function fileToBase64(file: Blob): Promise<string> {
 function snippetOf(m: Message): string {
   if (m.deleted) return "Message deleted";
   if (m.voice) return "Voice message";
+  if (m.sticker) return `${m.text.trim()} Sticker`;
   if (m.text.trim()) return m.text.trim().replace(/\s+/g, " ");
   if (m.file) return m.file.file_name;
   return "";
@@ -190,6 +193,14 @@ export function Chat(props: {
   // The message whose actions (reply, react, pin, edit, delete) are open.
   const [actionsFor, setActionsFor] = createSignal<number | null>(null);
   const [recording, setRecording] = createSignal(false);
+  /** The sticker panel by the message box, and a pack open in its sheet (PROTOCOL §5.6). */
+  const [stickersOpen, setStickersOpen] = createSignal(false);
+  const [packSheet, setPackSheet] = createSignal<{ src: string; pack: string } | null>(null);
+  /** Built-in stickers for a lone emoji typed in the message box. */
+  const emojiStickers = createMemo(() => {
+    const e = singleEmoji(text());
+    return e && !editing() ? matchStickers(builtinPacks(), e, 12).filter((s) => s.emoji === e) : [];
+  });
   const [flashId, setFlashId] = createSignal<number | null>(null);
   const [pinIndex, setPinIndex] = createSignal(0);
   const [staged, setStaged] = createSignal<StagedItem[]>([]);
@@ -524,6 +535,18 @@ export function Chat(props: {
     });
   };
 
+  const sendSticker = (s: Sticker) => {
+    const r = root();
+    const reply = replyTo()?.id ?? null;
+    const typed = singleEmoji(text()) === s.emoji;
+    setStickersOpen(false);
+    void run(async () => {
+      await api.sendSticker(r, s, reply);
+      setReplyTo(null);
+      if (typed) setText("");
+    });
+  };
+
   const attach = async () => {
     const picked = await open({ multiple: true, directory: false, title: "Send files or photos" });
     if (typeof picked === "string") {
@@ -682,7 +705,11 @@ export function Chat(props: {
           </Show>
           <For each={rows(messages() ?? [])}>
             {(m) => (
-              <li id={`msg-${m.id}`} class="msg" classList={{ out: m.outgoing, flash: flashId() === m.id }}>
+              <li
+                id={`msg-${m.id}`}
+                class="msg"
+                classList={{ out: m.outgoing, flash: flashId() === m.id, "is-sticker": !!m.sticker && !m.deleted }}
+              >
                 <Show when={group() && !m.outgoing} fallback={<span class="visually-hidden">{from(m)}:</span>}>
                   <div class="sender">{from(m)}</div>
                 </Show>
@@ -712,6 +739,7 @@ export function Chat(props: {
                           transfers={transfers()}
                           onCancelTransfer={cancelTransfer}
                           onRetryTransfer={retryTransfer}
+                          openPack={(st) => setPackSheet({ src: st.src, pack: st.pack })}
                           changed={() => {
                             refetch();
                             props.changed();
@@ -968,6 +996,36 @@ export function Chat(props: {
           <p class="muted status-line">You left this group, so you can't write here.</p>
         </Show>
         <Show when={!recording() && !group()?.left}>
+          <div class="composer-wrap">
+            <Show when={stickersOpen()}>
+              <StickerPicker
+                onPick={sendSticker}
+                onOpenPack={(src, pack) => setPackSheet({ src, pack })}
+                onClose={() => setStickersOpen(false)}
+              />
+            </Show>
+            <Show when={emojiStickers().length > 0 && !stickersOpen()}>
+              <ul class="sticker-suggest" aria-label="Stickers for this emoji">
+                <For each={emojiStickers()}>
+                  {(s) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="sticker-pick"
+                        aria-label={`Send sticker ${s.emoji}`}
+                        onClick={() => {
+                          noteRecent(s);
+                          sendSticker(s);
+                        }}
+                      >
+                        <StickerImage sticker={s} size="cell" />
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
+          </div>
           <form class="composer" onSubmit={send}>
             <button
               type="button"
@@ -977,6 +1035,17 @@ export function Chat(props: {
               onClick={() => void attach()}
             >
               📎
+            </button>
+            <button
+              type="button"
+              class="icon sticker-toggle"
+              aria-label="Stickers"
+              title="Stickers"
+              aria-expanded={stickersOpen()}
+              disabled={!!editing()}
+              onClick={() => setStickersOpen(!stickersOpen())}
+            >
+              🙂
             </button>
             <label for="composer" class="visually-hidden">
               Message
@@ -1024,6 +1093,9 @@ export function Chat(props: {
               </button>
             </Show>
           </form>
+        </Show>
+        <Show when={packSheet()}>
+          {(ps) => <PackSheet src={ps().src} pack={ps().pack} onSend={sendSticker} onClose={() => setPackSheet(null)} />}
         </Show>
       </Show>
     </div>
@@ -1109,6 +1181,24 @@ function TransferStatus(props: {
 }
 
 function Body(props: {
+  m: Message;
+  root: string;
+  save: (m: Message) => void;
+  loaded: Loaded;
+  transfers: Record<string, TransferEvent>;
+  onCancelTransfer: (sha: string) => void;
+  onRetryTransfer: (sha: string) => void;
+  openPack: (s: Sticker) => void;
+  changed: () => void;
+}) {
+  return (
+    <Show when={props.m.sticker} fallback={<MessageBody {...props} />}>
+      {(st) => <StickerBubble sticker={st()} onOpenPack={(s) => props.openPack(s)} />}
+    </Show>
+  );
+}
+
+function MessageBody(props: {
   m: Message;
   root: string;
   save: (m: Message) => void;

@@ -128,6 +128,23 @@ export interface Message {
   sender_name: string;
   /** The `id` of the album's first item for a photo or video in an album, else 0 (PROTOCOL §5.2). */
   album_id?: number;
+  /** A sticker message (PROTOCOL §5.6); `text` is its emoji, shown until the file is here. */
+  sticker?: Sticker | null;
+}
+
+/** A sticker reference (PROTOCOL §5.6): one file in a pack, named by its SHA-256. */
+export interface Sticker {
+  /** `builtin`, `server:<host>` or `p2p:<root hex>`. */
+  src: string;
+  pack: string;
+  id: string;
+  sha256: string;
+  size: number;
+  w: number;
+  h: number;
+  emoji: string;
+  kind?: string;
+  relays?: string[];
 }
 
 export interface GroupMember {
@@ -619,6 +636,13 @@ export const api = {
   /** `levels`: loudness measured while recording; the engine makes the waveform. */
   sendVoice: (rootHex: string, audioB64: string, mimeType: string, durationMs: number, levels: number[]) =>
     invoke<Message>("send_voice", { rootHex, audioB64, mimeType, durationMs, levels }),
+  sendSticker: (rootHex: string, sticker: Sticker, replyTo: number | null) =>
+    invoke<Message>("send_sticker", { rootHex, sticker: { ...sticker, kind: "webp", relays: sticker.relays ?? [] }, replyTo }),
+  /** A server pack's sticker as a checked data URL, or null (show its emoji). */
+  stickerFile: (sticker: Sticker) =>
+    invoke<string | null>("sticker_file", { sticker: { ...sticker, kind: "webp", relays: sticker.relays ?? [] } }),
+  /** A pack on a Main Server (`src` = `server:<host>`), as its public JSON text. */
+  stickerPack: (src: string, pack: string) => invoke<string>("sticker_pack", { src, pack }),
   /** A voice message or audio file as a data URL, once it is here. */
   audio: (messageId: number) => invoke<string | null>("audio", { messageId }),
   /** Call when a contact's voice message starts playing. */

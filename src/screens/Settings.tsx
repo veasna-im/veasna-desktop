@@ -1,6 +1,7 @@
 import { Appearance } from "../ui/Appearance";
 // Settings: who I am, the backup, and how this computer reaches others.
-import { createResource, createSignal, onMount, Show, untrack } from "solid-js";
+import { createResource, createSignal, For, onMount, Show, untrack } from "solid-js";
+import { builtinCredits } from "../stickers/data";
 import { api, errorText, type Person, type Settings, type Status } from "../api";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Card } from "./Profile";
@@ -421,6 +422,19 @@ function About() {
           {(v) => (v() === "0.0.0" ? "development build" : `version ${v()}`)}
         </Show>
       </p>
+      <h4>Licences</h4>
+      <ul class="muted small">
+        <For each={builtinCredits}>
+          {(c) => (
+            <li>
+              {c.credit}{" "}
+              <button type="button" class="link small" onClick={() => void api.openUrl(c.licenceUrl)}>
+                Licence
+              </button>
+            </li>
+          )}
+        </For>
+      </ul>
     </section>
   );
 }

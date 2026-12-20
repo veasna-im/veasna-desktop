@@ -2329,3 +2329,180 @@ dialog.player {
   background: #000;
   border-radius: var(--radius);
 }
+
+/* Stickers (veasna-core PROTOCOL §5.6): a sticker message is the picture alone, 160 px, no bubble. */
+.msg.is-sticker,
+.msg.out.is-sticker {
+  background: transparent;
+  padding: 0;
+}
+.msg.is-sticker .meta {
+  width: fit-content;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.sticker-message {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.sticker-img.message {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  display: block;
+}
+.sticker-emoji.message {
+  display: flex;
+  width: 160px;
+  height: 160px;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px;
+  line-height: 1;
+}
+.sticker-img.cell {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.sticker-emoji.cell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+.composer-wrap {
+  position: relative;
+}
+.sticker-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: var(--space);
+  z-index: 20;
+  width: min(380px, calc(100% - 16px));
+  max-height: min(440px, 60vh);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+}
+.sticker-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+.sticker-tab {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 20px;
+}
+.sticker-tab[aria-selected="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 0 -2px 0 var(--brand-strong);
+}
+.sticker-pack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+}
+.sticker-pack-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sticker-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.sticker-grid.sheet {
+  max-height: 50vh;
+  margin: 12px 0;
+}
+.sticker-cell {
+  position: relative;
+  aspect-ratio: 1;
+}
+.sticker-pick {
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+.sticker-pick:hover {
+  background: var(--surface);
+}
+.sticker-fav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 24px;
+  opacity: 0;
+}
+.sticker-cell:hover .sticker-fav,
+.sticker-fav:focus-visible,
+.sticker-fav[aria-pressed="true"] {
+  opacity: 1;
+}
+.sticker-empty {
+  margin: var(--space) 0;
+  text-align: center;
+}
+.sticker-suggest {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px var(--space);
+  border-top: 1px solid var(--border);
+}
+.sticker-suggest .sticker-pick {
+  width: 64px;
+  height: 64px;
+}
+dialog.sticker-sheet {
+  width: min(480px, 92vw);
+}

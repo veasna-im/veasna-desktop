@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stickers: the 🙂 button by the message box opens a sticker panel with your recent and favourite stickers, the built-in Fluent 3D pack and packs you added from a Nokor IM server, with search by word or emoji. Typing one emoji alone suggests matching stickers. A sticker shows as a large picture, opens its pack when selected, and shows its emoji until its file is here and checked. Settings → About lists the pack's licence.
 - Videos are sent smaller: the app turns them into 720p H.264 MP4 (2 Mbit/s, AAC sound) with your computer's own video encoder before sending, keeps phone videos upright and drops their tags, and shows "Preparing the video… 40 %" while it works. Tick "Send the original file" to send a video as it is; a video this computer can't convert goes as a file, with a note.
 - Videos play in the app: Play opens a player that starts while the video is still downloading, and a jump ahead fetches that part first. Any received file now has Open, which opens it with your computer's usual app.
 - Photos and videos show at their real size straight away, with a blurred picture of themselves until the file has arrived, so the chat no longer jumps when they open. Photos you send carry that small preview for the other side (Nokor IM shows them as before).

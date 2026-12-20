@@ -40,12 +40,20 @@ export function initials(name: string): string {
 
 /** The line under a contact's name in the list. */
 export function preview(
-  m: { text: string; deleted: boolean; outgoing: boolean; file: { file_name: string } | null; voice?: unknown } | null,
+  m: {
+    text: string;
+    deleted: boolean;
+    outgoing: boolean;
+    file: { file_name: string } | null;
+    voice?: unknown;
+    sticker?: unknown;
+  } | null,
 ): string {
   if (!m) return "";
   const who = m.outgoing ? "You: " : "";
   if (m.deleted) return `${who}Message deleted`;
   if (m.voice) return `${who}🎤 Voice message`;
+  if (m.sticker) return `${who}${m.text.trim()} Sticker`;
   if (m.file) return `${who}📎 ${m.file.file_name}`;
   return who + m.text.replace(/\s+/g, " ").slice(0, 80);
 }

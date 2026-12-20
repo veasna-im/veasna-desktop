@@ -1,0 +1,1245 @@
+{
+ "source": "https://github.com/veasna-im/stickers",
+ "commit": "4c1da4382931432f996f500bedef20ed5e0c8234",
+ "packs": [
+  {
+   "id": "fluent3d",
+   "version": 1,
+   "title": {
+    "en": "Fluent 3D",
+    "km": "Fluent 3D"
+   },
+   "icon": "grinning_face",
+   "credit": "Sticker pack: Fluent Emoji by Microsoft (MIT).",
+   "licence": "MIT",
+   "licence_url": "https://github.com/microsoft/fluentui-emoji/blob/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/LICENSE",
+   "stickers": [
+    {
+     "id": "1st_place_medal",
+     "sha256": "9e8d3f2214da1b36470c6507bd35dad0042eb93b3bcdd764131c56d79e76c89a",
+     "size": 17946,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🥇"
+     ],
+     "keywords": {
+      "en": [
+       "gold",
+       "first"
+      ],
+      "km": [
+       "លេខមួយ"
+      ]
+     }
+    },
+    {
+     "id": "astonished_face",
+     "sha256": "59a1126309ec920b9a919b1f7e7ae90e6b63ae03c7b82ebc75dae9f6cec87552",
+     "size": 18818,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😲"
+     ],
+     "keywords": {
+      "en": [
+       "shock",
+       "wow"
+      ],
+      "km": [
+       "ភ្ញាក់ផ្អើល"
+      ]
+     }
+    },
+    {
+     "id": "beaming_face_with_smiling_eyes",
+     "sha256": "db8dd9d0422c2e7d1e1638956b213b144ee3aef79ebe5f03c1141eb0c862a99d",
+     "size": 18050,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😁"
+     ],
+     "keywords": {
+      "en": [
+       "beam",
+       "grin"
+      ],
+      "km": [
+       "សើច"
+      ]
+     }
+    },
+    {
+     "id": "birthday_cake",
+     "sha256": "852323f4a5028954057e1df8edfcab644efde2afa66155ab4cf5d47d4da9fde9",
+     "size": 17792,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🎂"
+     ],
+     "keywords": {
+      "en": [
+       "cake",
+       "birthday"
+      ],
+      "km": [
+       "ខួបកំណើត",
+       "នំ"
+      ]
+     }
+    },
+    {
+     "id": "bouquet",
+     "sha256": "579f336633108ba593ff45128c2c6a36f0a293e92aa91d1a5a414b218c7ccbdc",
+     "size": 20938,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "💐"
+     ],
+     "keywords": {
+      "en": [
+       "flowers",
+       "congrats"
+      ],
+      "km": [
+       "ផ្កា"
+      ]
+     }
+    },
+    {
+     "id": "broken_heart",
+     "sha256": "4c0a996c1476028cc9884b139be59d1c49aa30f1892d96213995f41b009666cc",
+     "size": 21288,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "💔"
+     ],
+     "keywords": {
+      "en": [
+       "heartbreak",
+       "sad"
+      ],
+      "km": [
+       "ខូចចិត្ត"
+      ]
+     }
+    },
+    {
+     "id": "cat_face",
+     "sha256": "60e65208c87f24b68a029cceac1d95d21e14b603a14ee1b48bad33d9a9be4450",
+     "size": 15588,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🐱"
+     ],
+     "keywords": {
+      "en": [
+       "cat",
+       "kitty"
+      ],
+      "km": [
+       "ឆ្មា"
+      ]
+     }
+    },
+    {
+     "id": "clapping_hands",
+     "sha256": "0e9221a0c9307790adbbb29a017b728202935cb82dae0513841b121d1a979a4a",
+     "size": 19160,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "👏"
+     ],
+     "keywords": {
+      "en": [
+       "clap",
+       "bravo"
+      ],
+      "km": [
+       "ទះដៃ"
+      ]
+     }
+    },
+    {
+     "id": "cold_face",
+     "sha256": "55e4bb5dbf941d5377cdfa4cca58ef47fa8552ca1a670eee7213277e6924b8e1",
+     "size": 18878,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🥶"
+     ],
+     "keywords": {
+      "en": [
+       "cold",
+       "freeze"
+      ],
+      "km": [
+       "ត្រជាក់"
+      ]
+     }
+    },
+    {
+     "id": "confounded_face",
+     "sha256": "7b298f9b4f8277e583ef5c9b6944633054671c1bb017eb6f05dfae4407f9c819",
+     "size": 18114,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😖"
+     ],
+     "keywords": {
+      "en": [
+       "confused",
+       "ugh"
+      ],
+      "km": [
+       "ច្របូកច្របល់"
+      ]
+     }
+    },
+    {
+     "id": "crossed_fingers",
+     "sha256": "fc05d1e766ecc0cd23dc2d58121afa3c1723f46e721cf9273a0af166e4b22a24",
+     "size": 14802,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤞"
+     ],
+     "keywords": {
+      "en": [
+       "luck",
+       "hope"
+      ],
+      "km": [
+       "សំណាង"
+      ]
+     }
+    },
+    {
+     "id": "crying_face",
+     "sha256": "33a243f8f6d9aca8e6f3353c97eee535cb397f01e05c8a089b5cd31607123124",
+     "size": 20060,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😢"
+     ],
+     "keywords": {
+      "en": [
+       "cry",
+       "sad"
+      ],
+      "km": [
+       "យំ",
+       "ក្រៀមក្រំ"
+      ]
+     }
+    },
+    {
+     "id": "dog_face",
+     "sha256": "c31a8b26f4bab74d3a2f89d2a9d52169d15b976bf2f7c41c8eb32e135138d62c",
+     "size": 13758,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🐶"
+     ],
+     "keywords": {
+      "en": [
+       "dog",
+       "puppy"
+      ],
+      "km": [
+       "ឆ្កែ"
+      ]
+     }
+    },
+    {
+     "id": "exploding_head",
+     "sha256": "62206beb2306d9a5462f8620155c63ddedaf4562bd39a141eaad39013c375b72",
+     "size": 22954,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤯"
+     ],
+     "keywords": {
+      "en": [
+       "mind-blown",
+       "shock"
+      ],
+      "km": [
+       "ភ្ញាក់ផ្អើល"
+      ]
+     }
+    },
+    {
+     "id": "face_blowing_a_kiss",
+     "sha256": "53f50394394829f61548eb067718f34a77c3ea371b7306f490a59d07f2bfe8f8",
+     "size": 19920,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😘"
+     ],
+     "keywords": {
+      "en": [
+       "kiss",
+       "love"
+      ],
+      "km": [
+       "ថើប"
+      ]
+     }
+    },
+    {
+     "id": "face_savoring_food",
+     "sha256": "d71503024628979777c0645be7424c271f2750f00453595de808a5acd22e452a",
+     "size": 18030,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😋"
+     ],
+     "keywords": {
+      "en": [
+       "yum",
+       "tasty"
+      ],
+      "km": [
+       "ឆ្ងាញ់"
+      ]
+     }
+    },
+    {
+     "id": "face_screaming_in_fear",
+     "sha256": "3e105ba45a7dba1b04273541ffd02b447d94462f559efcc36632652c93c02566",
+     "size": 18716,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😱"
+     ],
+     "keywords": {
+      "en": [
+       "scream",
+       "shock"
+      ],
+      "km": [
+       "ខ្លាច"
+      ]
+     }
+    },
+    {
+     "id": "face_with_hand_over_mouth",
+     "sha256": "2561751c8c17e49baf1b39ede2e6299e09fcfed0a4524052ed9134bf86f0e7ec",
+     "size": 17402,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤭"
+     ],
+     "keywords": {
+      "en": [
+       "oops",
+       "giggle"
+      ],
+      "km": [
+       "សើច"
+      ]
+     }
+    },
+    {
+     "id": "face_with_medical_mask",
+     "sha256": "a37365e60d4d1fb7ea71a98485afce1419a0e87e266898e573b963179d74ad5d",
+     "size": 19120,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😷"
+     ],
+     "keywords": {
+      "en": [
+       "mask",
+       "sick"
+      ],
+      "km": [
+       "ឈឺ"
+      ]
+     }
+    },
+    {
+     "id": "face_with_open_mouth",
+     "sha256": "d8ee57ec88afd3742991a5b37687c284de319382b856cd04ea8d9b27d4d084d5",
+     "size": 17658,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😮"
+     ],
+     "keywords": {
+      "en": [
+       "wow",
+       "surprise"
+      ],
+      "km": [
+       "ភ្ញាក់ផ្អើល"
+      ]
+     }
+    },
+    {
+     "id": "face_with_rolling_eyes",
+     "sha256": "f35cb31104fefd2e4faf45358e18e441f1c8b0c95bd5f3279bc8444e25561d3c",
+     "size": 16700,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🙄"
+     ],
+     "keywords": {
+      "en": [
+       "eyeroll"
+      ],
+      "km": [
+       "ធុញ"
+      ]
+     }
+    },
+    {
+     "id": "face_with_tears_of_joy",
+     "sha256": "141e88f2fc38555d8d1ab52e906bb9e0d8836c31da799ebb75b56d9e1255fb56",
+     "size": 19540,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😂"
+     ],
+     "keywords": {
+      "en": [
+       "lol",
+       "cry-laugh"
+      ],
+      "km": [
+       "សើច"
+      ]
+     }
+    },
+    {
+     "id": "face_with_tongue",
+     "sha256": "9ee73b66c34ace61323b6da2995f7c0ebcedd447210ebc5edfc3cb526c494be8",
+     "size": 18710,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😛"
+     ],
+     "keywords": {
+      "en": [
+       "tongue",
+       "playful"
+      ],
+      "km": [
+       "លៀនអណ្ដាត"
+      ]
+     }
+    },
+    {
+     "id": "fire",
+     "sha256": "f1ae6d09e7bc0665161399a89e469ef4e9bd9fd6a5cbe8f3f5a2c975b1b915e5",
+     "size": 14410,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🔥"
+     ],
+     "keywords": {
+      "en": [
+       "fire",
+       "lit"
+      ],
+      "km": [
+       "ភ្លើង"
+      ]
+     }
+    },
+    {
+     "id": "flexed_biceps",
+     "sha256": "e8c3afe0631566ed67e49e9f15dacde40f127b84d38cac0e76b8ef61b152aa82",
+     "size": 15768,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "💪"
+     ],
+     "keywords": {
+      "en": [
+       "strong",
+       "muscle"
+      ],
+      "km": [
+       "ខ្លាំង"
+      ]
+     }
+    },
+    {
+     "id": "flushed_face",
+     "sha256": "560e1c55a23861773f6f47aef44164b455444f57243ef7821bb60bf59c86ec41",
+     "size": 18502,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😳"
+     ],
+     "keywords": {
+      "en": [
+       "blush",
+       "oops"
+      ],
+      "km": [
+       "ខ្មាស់"
+      ]
+     }
+    },
+    {
+     "id": "folded_hands",
+     "sha256": "51700b01099607b3e59bb48b23c230404c9536f8d430a419af7507d5d7ed96ba",
+     "size": 12158,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🙏"
+     ],
+     "keywords": {
+      "en": [
+       "thanks",
+       "pray"
+      ],
+      "km": [
+       "អរគុណ",
+       "សូម"
+      ]
+     }
+    },
+    {
+     "id": "grinning_face",
+     "sha256": "c1d2ef1f5360381ef47c2604efb10d7c87c8ac96fc43a35d7043a341f168655b",
+     "size": 18652,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😀"
+     ],
+     "keywords": {
+      "en": [
+       "grin",
+       "happy"
+      ],
+      "km": [
+       "ញញឹម"
+      ]
+     }
+    },
+    {
+     "id": "grinning_face_with_big_eyes",
+     "sha256": "7a44b92252e83284cc242de79852ecbfbe6c249ee59b4ce7462f305f166cca21",
+     "size": 18608,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😃"
+     ],
+     "keywords": {
+      "en": [
+       "happy",
+       "joy"
+      ],
+      "km": [
+       "សប្បាយ"
+      ]
+     }
+    },
+    {
+     "id": "grinning_face_with_smiling_eyes",
+     "sha256": "c12b5098992ff6844b6aff5417b163eb8015294676abb3675b7ef1e908176a75",
+     "size": 17500,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😄"
+     ],
+     "keywords": {
+      "en": [
+       "happy",
+       "smile"
+      ],
+      "km": [
+       "ញញឹម",
+       "សប្បាយ"
+      ]
+     }
+    },
+    {
+     "id": "grinning_squinting_face",
+     "sha256": "68f42b5a68dd5c3efd3bbc692190f1aac4e332802e3ed1dc728bbd212fdd94b3",
+     "size": 17912,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😆"
+     ],
+     "keywords": {
+      "en": [
+       "laugh",
+       "lol"
+      ],
+      "km": [
+       "សើច"
+      ]
+     }
+    },
+    {
+     "id": "hot_beverage",
+     "sha256": "53dff1ee4967f9ccc93e51c6eb93d8ec59f86ee4d6834b9baa495f3452c16f8e",
+     "size": 16318,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "☕"
+     ],
+     "keywords": {
+      "en": [
+       "coffee",
+       "tea"
+      ],
+      "km": [
+       "កាហ្វេ",
+       "តែ"
+      ]
+     }
+    },
+    {
+     "id": "hot_face",
+     "sha256": "200df6e6f65fafa373d4e3c348ff8e11230dea0333c578f733347fe0bc443b95",
+     "size": 20050,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🥵"
+     ],
+     "keywords": {
+      "en": [
+       "hot",
+       "heat"
+      ],
+      "km": [
+       "ក្ដៅ"
+      ]
+     }
+    },
+    {
+     "id": "hundred_points_symbol",
+     "sha256": "b8ac9cf381a7ab69c3a7a4ed410f910d354efa78bc32a980b3f49debba7a70de",
+     "size": 30356,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "💯"
+     ],
+     "keywords": {
+      "en": [
+       "hundred",
+       "perfect"
+      ],
+      "km": [
+       "ល្អឥតខ្ចោះ"
+      ]
+     }
+    },
+    {
+     "id": "loudly_crying_face",
+     "sha256": "05a12ec56411714aa1eefbf41b2717c1e2c926a6a9726e4822cdba2ae6dfca35",
+     "size": 16930,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😭"
+     ],
+     "keywords": {
+      "en": [
+       "sob",
+       "cry"
+      ],
+      "km": [
+       "យំ"
+      ]
+     }
+    },
+    {
+     "id": "ok_hand",
+     "sha256": "8e7d917a49073e5ec2747a091b3dac774eae8f7e27a2964b118cef7efd44e9ee",
+     "size": 19094,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "👌"
+     ],
+     "keywords": {
+      "en": [
+       "ok",
+       "perfect"
+      ],
+      "km": [
+       "អូខេ",
+       "ល្អ"
+      ]
+     }
+    },
+    {
+     "id": "panda",
+     "sha256": "752bb44c99d87fc3b3bede066e81834cd6c564ec7c7210b29f989e7c353ad8ed",
+     "size": 15748,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🐼"
+     ],
+     "keywords": {
+      "en": [
+       "panda"
+      ],
+      "km": [
+       "ផេនដា"
+      ]
+     }
+    },
+    {
+     "id": "party_popper",
+     "sha256": "5a8dbe7e0fc1de5a542327655b6edfcc0eb67a6b412243fac61b960d5fe191c9",
+     "size": 29358,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🎉"
+     ],
+     "keywords": {
+      "en": [
+       "party",
+       "celebrate"
+      ],
+      "km": [
+       "អបអរ"
+      ]
+     }
+    },
+    {
+     "id": "partying_face",
+     "sha256": "96c92cc1dd4db43e7b3740361f35f4cbd80c553d963fcfe10a08957375ff6360",
+     "size": 21906,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🥳"
+     ],
+     "keywords": {
+      "en": [
+       "party",
+       "celebrate"
+      ],
+      "km": [
+       "ជប់លៀង",
+       "អបអរ"
+      ]
+     }
+    },
+    {
+     "id": "pizza",
+     "sha256": "2237541d9f83d65b6cb4a3db88fde2e1815741c189e191e4fabb7447666e2450",
+     "size": 15034,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🍕"
+     ],
+     "keywords": {
+      "en": [
+       "pizza",
+       "food"
+      ],
+      "km": [
+       "ភីហ្សា"
+      ]
+     }
+    },
+    {
+     "id": "pleading_face",
+     "sha256": "a45d8c9888b5d13fb5a93c6f8d364fd65855d21c19564b2c12cd42088824e937",
+     "size": 19596,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🥺"
+     ],
+     "keywords": {
+      "en": [
+       "please",
+       "puppy-eyes"
+      ],
+      "km": [
+       "អង្វរ"
+      ]
+     }
+    },
+    {
+     "id": "pouting_face",
+     "sha256": "9a3ba8b85f477679880b3071c5850ed2b99bb73b234d8f6396e6be475a574807",
+     "size": 18856,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😡"
+     ],
+     "keywords": {
+      "en": [
+       "angry",
+       "mad"
+      ],
+      "km": [
+       "ខឹង"
+      ]
+     }
+    },
+    {
+     "id": "raised_hands",
+     "sha256": "d1a37ca9bb9e8a23eb2f84626b7bcf58120a00497e6ffb33ae85e4ad7c64135b",
+     "size": 22776,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🙌"
+     ],
+     "keywords": {
+      "en": [
+       "hooray",
+       "celebrate"
+      ],
+      "km": [
+       "អបអរ"
+      ]
+     }
+    },
+    {
+     "id": "red_heart",
+     "sha256": "775ad8702101e29a7d1a9d696bbcbee445972cccc7456bf7bdb67dd038856f72",
+     "size": 14808,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "❤"
+     ],
+     "keywords": {
+      "en": [
+       "love",
+       "heart"
+      ],
+      "km": [
+       "ស្រលាញ់",
+       "បេះដូង"
+      ]
+     }
+    },
+    {
+     "id": "rocket",
+     "sha256": "f7cff8b58bf2f5a2a342a9bfe0dc50450c9a5159db43cfc6ac513fb420c20ed5",
+     "size": 18636,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🚀"
+     ],
+     "keywords": {
+      "en": [
+       "rocket",
+       "launch"
+      ],
+      "km": [
+       "រ៉ុក្កែត"
+      ]
+     }
+    },
+    {
+     "id": "rolling_on_the_floor_laughing",
+     "sha256": "72899193494e8971c851ec508142b2b45f0e32159928c8e94afb683acaa68215",
+     "size": 20714,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤣"
+     ],
+     "keywords": {
+      "en": [
+       "rofl",
+       "laugh"
+      ],
+      "km": [
+       "សើច"
+      ]
+     }
+    },
+    {
+     "id": "shushing_face",
+     "sha256": "39da722e54411d3b76c615c521401bf7fc75208c7cd865b9d8d0008c68dd696a",
+     "size": 18700,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤫"
+     ],
+     "keywords": {
+      "en": [
+       "shh",
+       "quiet"
+      ],
+      "km": [
+       "ស្ងាត់"
+      ]
+     }
+    },
+    {
+     "id": "sleeping_face",
+     "sha256": "96d5eb9fedfeea8bff48fb79ad8d01ab58460738dd40b5cfb7e3031f7d987a4d",
+     "size": 20128,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😴"
+     ],
+     "keywords": {
+      "en": [
+       "sleep",
+       "zzz"
+      ],
+      "km": [
+       "ដេក",
+       "ងងុយ"
+      ]
+     }
+    },
+    {
+     "id": "smiling_face_with_heart_eyes",
+     "sha256": "76f8eff615c996431a2a323804e975c385632156707bfd504a5f507342d3034f",
+     "size": 18336,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😍"
+     ],
+     "keywords": {
+      "en": [
+       "love",
+       "adore"
+      ],
+      "km": [
+       "ស្រលាញ់"
+      ]
+     }
+    },
+    {
+     "id": "smiling_face_with_hearts",
+     "sha256": "87f9b469583ad33c36dc1ad25eb7ce913d7c7adfdc06a4b0ea61f9a2ea9f7ea8",
+     "size": 21390,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🥰"
+     ],
+     "keywords": {
+      "en": [
+       "love",
+       "hearts"
+      ],
+      "km": [
+       "ស្រលាញ់"
+      ]
+     }
+    },
+    {
+     "id": "smiling_face_with_smiling_eyes",
+     "sha256": "dce8917cbfcccf5089b6a01b5d75a5a27343ffc22727150134cb2b7ce7976d8f",
+     "size": 17272,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😊"
+     ],
+     "keywords": {
+      "en": [
+       "blush",
+       "happy"
+      ],
+      "km": [
+       "សប្បាយចិត្ត"
+      ]
+     }
+    },
+    {
+     "id": "smirking_face",
+     "sha256": "cf18d37454a9fbd5ad1734a19266568b564a2902325f96a1cc504ed5339637bd",
+     "size": 18062,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😏"
+     ],
+     "keywords": {
+      "en": [
+       "smirk",
+       "sly"
+      ],
+      "km": [
+       "ញញឹម"
+      ]
+     }
+    },
+    {
+     "id": "sparkles",
+     "sha256": "d5f9029427a50ed26993bf83ca357b6957d117339463e7cbbb61a1f3d7f821e0",
+     "size": 20868,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "✨"
+     ],
+     "keywords": {
+      "en": [
+       "sparkle",
+       "shiny"
+      ],
+      "km": [
+       "ភ្លឺ"
+      ]
+     }
+    },
+    {
+     "id": "sparkling_heart",
+     "sha256": "f4b05d68d334055c3a0d7466e9d6120db40aca58e6d1758ed23b09e01b906e0a",
+     "size": 18166,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "💖"
+     ],
+     "keywords": {
+      "en": [
+       "love",
+       "sparkle"
+      ],
+      "km": [
+       "ស្រលាញ់",
+       "បេះដូង"
+      ]
+     }
+    },
+    {
+     "id": "squinting_face_with_tongue",
+     "sha256": "8b0baa22c40bbecaa5a310a48dbc2878401e75659c838ba59e246db6a6b537f2",
+     "size": 17600,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😜"
+     ],
+     "keywords": {
+      "en": [
+       "wink",
+       "crazy"
+      ],
+      "km": [
+       "លេងសើច"
+      ]
+     }
+    },
+    {
+     "id": "star_struck",
+     "sha256": "3a3376a56da32e755fd84a098ca993e372a3a174d1ce0e7f92347c7b3cc5bb0a",
+     "size": 19526,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤩"
+     ],
+     "keywords": {
+      "en": [
+       "star",
+       "excited"
+      ],
+      "km": [
+       "រំភើប"
+      ]
+     }
+    },
+    {
+     "id": "thinking_face",
+     "sha256": "60cd8ed8cf49cb77e5e97e3ea73415fd3eb67f35c14ae7562d2cf542c779dacf",
+     "size": 19908,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤔"
+     ],
+     "keywords": {
+      "en": [
+       "think",
+       "hmm"
+      ],
+      "km": [
+       "គិត"
+      ]
+     }
+    },
+    {
+     "id": "thumbs_down",
+     "sha256": "01de9df788543c0d17166a7d13dd639eec06d199080700874cc60e59e8e29e51",
+     "size": 13390,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "👎"
+     ],
+     "keywords": {
+      "en": [
+       "dislike",
+       "no"
+      ],
+      "km": [
+       "មិនល្អ"
+      ]
+     }
+    },
+    {
+     "id": "thumbs_up",
+     "sha256": "1466899ac192505d3e8202f4809e80a5ac6fa1812f6966f6f3a37f3972e118af",
+     "size": 13640,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "👍"
+     ],
+     "keywords": {
+      "en": [
+       "like",
+       "ok"
+      ],
+      "km": [
+       "ល្អ"
+      ]
+     }
+    },
+    {
+     "id": "trophy",
+     "sha256": "79c0eb71f30efe8ec8e0fffa6e705581a2a67ff5ed1f465c48a1cbd9273cece0",
+     "size": 16516,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🏆"
+     ],
+     "keywords": {
+      "en": [
+       "win",
+       "trophy"
+      ],
+      "km": [
+       "ពានរង្វាន់",
+       "ឈ្នះ"
+      ]
+     }
+    },
+    {
+     "id": "unamused_face",
+     "sha256": "437d01b33ef46df4df810a830851356abc45d6288a4bb1e77b5e273ba1bda399",
+     "size": 18074,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😒"
+     ],
+     "keywords": {
+      "en": [
+       "meh",
+       "unimpressed"
+      ],
+      "km": [
+       "ធុញ"
+      ]
+     }
+    },
+    {
+     "id": "waving_hand",
+     "sha256": "c11b8d4979ebcb7ad30fb0e6cbab33ea53d9e145bb4095dbcc5ae1194c62469b",
+     "size": 26168,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "👋"
+     ],
+     "keywords": {
+      "en": [
+       "hi",
+       "bye"
+      ],
+      "km": [
+       "សួស្ដី",
+       "លាហើយ"
+      ]
+     }
+    },
+    {
+     "id": "winking_face",
+     "sha256": "09e3950ab970726fba89b494946a5d92a8d990f8b973f5381182b7093fc5d4a6",
+     "size": 19178,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "😉"
+     ],
+     "keywords": {
+      "en": [
+       "wink"
+      ],
+      "km": [
+       "មិចភ្នែក"
+      ]
+     }
+    },
+    {
+     "id": "zany_face",
+     "sha256": "27e9c1dd554a0efce925145a07fbff7f11a560c736243e3fa1e3f8d87964d8f2",
+     "size": 21346,
+     "w": 512,
+     "h": 512,
+     "emoji": [
+      "🤪"
+     ],
+     "keywords": {
+      "en": [
+       "crazy",
+       "goofy"
+      ],
+      "km": [
+       "ឆ្កួត"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
