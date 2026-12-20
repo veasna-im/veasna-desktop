@@ -2506,3 +2506,46 @@ dialog.player {
 dialog.sticker-sheet {
   width: min(480px, 92vw);
 }
+.sticker-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+.sticker-copied {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+.notice.warn {
+  border-color: var(--warn, var(--border));
+}
+.notice.error {
+  border-color: var(--danger, var(--border));
+}
+dialog.sticker-maker {
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.sticker-maker-list {
+  list-style: none;
+  margin: var(--space) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space);
+}
+.sticker-maker-row {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: var(--space);
+  align-items: start;
+}
+.sticker-maker-fields {
+  display: grid;
+  gap: 2px;
+}
+.sticker-maker-fields label {
+  font-size: 13px;
+}

@@ -40,7 +40,7 @@ export interface PackSticker {
   keywords?: string[];
 }
 
-/** One pack in the picker: built-in, or one from a Main Server. */
+/** One pack in the picker: built-in, one from a Main Server, or a P2P pack (§5.6.3). */
 export interface Pack {
   src: string;
   id: string;
@@ -49,6 +49,10 @@ export interface Pack {
   icon: string;
   creator?: string;
   stickers: PackSticker[];
+  /** A P2P pack: the relays that keep it (its stickers name them). */
+  relays?: string[];
+  /** A P2P pack: stickers a relay saw first from someone else. */
+  copied?: string[];
 }
 
 const builtinIndex = Object.values(
@@ -95,6 +99,7 @@ export const stickerRef = (pack: Pack, s: PackSticker): Sticker => ({
   w: s.w,
   h: s.h,
   emoji: s.emoji,
+  ...(pack.src.startsWith("p2p:") ? { relays: (pack.relays ?? []).slice(0, 2) } : {}),
 });
 
 /** The bundled file of a built-in sticker, only when the reference names exactly that file. */
@@ -191,12 +196,15 @@ export function removePack(src: string, id: string) {
   writeList(ADDED_KEY, list);
 }
 
-/** A pack's description: the built-in index, or the pack's public JSON on its server. */
-export async function packOf(src: string, id: string): Promise<Pack | null> {
+/** A pack's description: the built-in index, the pack's public JSON on its server, or a P2P
+ *  pack from the relays its stickers name (signature checked by the engine). */
+export async function packOf(src: string, id: string, relays: string[] = []): Promise<Pack | null> {
   if (src === "builtin") return builtin.find((p) => p.id === id) ?? null;
-  if (!src.startsWith("server:")) return null;
+  const own = mine().find((p) => p.src === src && p.id === id);
+  if (own) return own;
+  if (!src.startsWith("server:") && !src.startsWith("p2p:")) return null;
   try {
-    return parsePack(src, await api.stickerPack(src, id));
+    return parsePack(src, await api.stickerPack(src, id, relays));
   } catch {
     return null;
   }
@@ -212,7 +220,10 @@ export function parsePack(src: string, text: string): Pack | null {
       icon?: unknown;
       creator?: unknown;
       stickers?: unknown;
+      relays?: unknown;
+      copied?: unknown;
     };
+    const strings = (x: unknown) => (Array.isArray(x) ? x.filter((k) => typeof k === "string").map(String) : []);
     if (typeof v.id !== "string" || !Array.isArray(v.stickers)) return null;
     const stickers = (v.stickers as Record<string, unknown>[])
       .filter((s) => typeof s.id === "string" && typeof s.sha256 === "string" && typeof s.size === "number")
@@ -233,8 +244,9 @@ export function parsePack(src: string, text: string): Pack | null {
       title: typeof v.title === "string" && v.title ? v.title : v.id,
       verified: v.verified === true,
       icon: typeof v.icon === "string" ? v.icon : (stickers[0]?.id ?? ""),
-      creator: typeof v.creator === "string" ? v.creator : undefined,
+      creator: typeof v.creator === "string" && v.creator ? v.creator : undefined,
       stickers,
+      ...(src.startsWith("p2p:") ? { relays: strings(v.relays), copied: strings(v.copied) } : {}),
     };
   } catch {
     return null;
@@ -263,4 +275,42 @@ export function singleEmoji(text: string): string | null {
   if (!t || t.length > 16) return null;
   const segs = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t)];
   return segs.length === 1 && /\p{Extended_Pictographic}/u.test(t) ? t : null;
+}
+
+// ---- this person's own P2P packs (§5.6.3), kept by the engine
+
+const [mine, setMine] = createSignal<Pack[]>([]);
+export { mine as minePacks };
+
+/** Reads this person's own packs (the engine also hands them to their relays again). */
+export async function loadMine(): Promise<void> {
+  try {
+    const list = await api.myStickerPacks();
+    setMine(
+      list
+        .map((t) => {
+          try {
+            const v = JSON.parse(t) as { src?: unknown };
+            return typeof v.src === "string" ? parsePack(v.src, t) : null;
+          } catch {
+            return null;
+          }
+        })
+        .filter((p): p is Pack => !!p),
+    );
+  } catch {
+    /* no packs, or not signed in yet */
+  }
+}
+
+/** A pack id from a title: lowercase letters, digits and dashes, plus a short random tail. */
+export function packIdFor(title: string): string {
+  const base = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const tail = Math.random().toString(36).slice(2, 6);
+  return `${base || "pack"}-${tail}`;
 }

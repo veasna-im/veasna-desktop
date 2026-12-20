@@ -195,7 +195,7 @@ export function Chat(props: {
   const [recording, setRecording] = createSignal(false);
   /** The sticker panel by the message box, and a pack open in its sheet (PROTOCOL §5.6). */
   const [stickersOpen, setStickersOpen] = createSignal(false);
-  const [packSheet, setPackSheet] = createSignal<{ src: string; pack: string } | null>(null);
+  const [packSheet, setPackSheet] = createSignal<{ src: string; pack: string; relays?: string[] } | null>(null);
   /** Built-in stickers for a lone emoji typed in the message box. */
   const emojiStickers = createMemo(() => {
     const e = singleEmoji(text());
@@ -739,7 +739,7 @@ export function Chat(props: {
                           transfers={transfers()}
                           onCancelTransfer={cancelTransfer}
                           onRetryTransfer={retryTransfer}
-                          openPack={(st) => setPackSheet({ src: st.src, pack: st.pack })}
+                          openPack={(st) => setPackSheet({ src: st.src, pack: st.pack, relays: st.relays })}
                           changed={() => {
                             refetch();
                             props.changed();
@@ -1000,7 +1000,7 @@ export function Chat(props: {
             <Show when={stickersOpen()}>
               <StickerPicker
                 onPick={sendSticker}
-                onOpenPack={(src, pack) => setPackSheet({ src, pack })}
+                onOpenPack={(src, pack, relays) => setPackSheet({ src, pack, relays })}
                 onClose={() => setStickersOpen(false)}
               />
             </Show>
@@ -1095,7 +1095,15 @@ export function Chat(props: {
           </form>
         </Show>
         <Show when={packSheet()}>
-          {(ps) => <PackSheet src={ps().src} pack={ps().pack} onSend={sendSticker} onClose={() => setPackSheet(null)} />}
+          {(ps) => (
+            <PackSheet
+              src={ps().src}
+              pack={ps().pack}
+              relays={ps().relays}
+              onSend={sendSticker}
+              onClose={() => setPackSheet(null)}
+            />
+          )}
         </Show>
       </Show>
     </div>

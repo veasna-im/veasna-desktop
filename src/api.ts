@@ -642,7 +642,21 @@ export const api = {
   stickerFile: (sticker: Sticker) =>
     invoke<string | null>("sticker_file", { sticker: { ...sticker, kind: "webp", relays: sticker.relays ?? [] } }),
   /** A pack on a Main Server (`src` = `server:<host>`), as its public JSON text. */
-  stickerPack: (src: string, pack: string) => invoke<string>("sticker_pack", { src, pack }),
+  stickerPack: (src: string, pack: string, relays: string[] = []) =>
+    invoke<string>("sticker_pack", { src, pack, relays }),
+  /** Makes picked pictures into sticker files (512 px WebP, base64) for the pack maker. */
+  makeStickers: (paths: string[]) =>
+    invoke<{ webp: string; w: number; h: number; name: string; error: string | null }[]>("make_stickers", { paths }),
+  /** Publishes one of your own packs to your relays (PROTOCOL §5.6.3); returns its JSON. */
+  publishStickerPack: (
+    pack: string,
+    title: string,
+    icon: string,
+    stickers: { id: string; webp: string; emoji: string; keywords: string[] }[],
+  ) => invoke<string>("publish_sticker_pack", { pack, title, icon, stickers }),
+  /** Your own packs, as JSON each. */
+  myStickerPacks: () => invoke<string[]>("my_sticker_packs"),
+  removeStickerPack: (pack: string) => invoke<void>("remove_sticker_pack", { pack }),
   /** A voice message or audio file as a data URL, once it is here. */
   audio: (messageId: number) => invoke<string | null>("audio", { messageId }),
   /** Call when a contact's voice message starts playing. */
