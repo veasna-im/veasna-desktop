@@ -2179,6 +2179,7 @@ mod tests {
             sender_hex: String::new(),
             sender_name: String::new(),
             album_id: 0,
+            sticker: None,
         };
         assert_eq!(alert_text("Dara", &m, false), ("Dara".into(), "New message".into()));
         assert_eq!(alert_text("Dara", &m, true).1, "the secret plan");
@@ -2197,6 +2198,23 @@ mod tests {
         assert_eq!(alert_text("Dara", &m, true).1, "Sent a file: plan.pdf");
         m.voice = Some(veasna_core::VoiceInfo { duration_ms: 3_000, waveform: vec![0; 100] });
         assert_eq!(alert_text("Dara", &m, true).1, "Voice message");
+        m.file = None;
+        m.voice = None;
+        m.text = "🔥".into();
+        m.sticker = Some(veasna_core::stickers::Sticker {
+            src: "builtin".into(),
+            pack: "fluent3d".into(),
+            id: "fire".into(),
+            sha256: "0".repeat(64),
+            size: 1,
+            w: 512,
+            h: 512,
+            emoji: "🔥".into(),
+            kind: "webp".into(),
+            relays: vec![],
+        });
+        assert_eq!(alert_text("Dara", &m, true).1, "🔥 Sticker");
+        assert_eq!(alert_text("Dara", &m, false).1, "Sticker");
     }
 
     #[test]
