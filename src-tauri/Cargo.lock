@@ -595,6 +595,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e"
 dependencies = [
  "find-msvc-tools",
+ "jobserver",
+ "libc",
  "shlex",
 ]
 
@@ -2917,6 +2919,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "jobserver"
+version = "0.1.36"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3080,6 +3092,16 @@ dependencies = [
  "pkg-config",
  "sqlcipher-src",
  "vcpkg",
+]
+
+[[package]]
+name = "libwebp-sys"
+version = "0.9.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54cd30df7c7165ce74a456e4ca9732c603e8dc5e60784558c1c6dc047f876733"
+dependencies = [
+ "cc",
+ "glob",
 ]
 
 [[package]]
@@ -6718,10 +6740,11 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 [[package]]
 name = "veasna-core"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=e61d393c8d7ec6ba9f183601c07951f0c4e9e315#e61d393c8d7ec6ba9f183601c07951f0c4e9e315"
+source = "git+https://github.com/veasna-im/veasna-core?rev=2adb252940a5ae7d67d95882ebd8b1df2502490f#2adb252940a5ae7d67d95882ebd8b1df2502490f"
 dependencies = [
  "fs4",
  "hex",
+ "image",
  "iroh",
  "rand_core 0.6.4",
  "reqwest",
@@ -6735,6 +6758,7 @@ dependencies = [
  "tracing",
  "url",
  "veasna-proto",
+ "webp",
  "zeroize",
 ]
 
@@ -6770,7 +6794,7 @@ dependencies = [
 [[package]]
 name = "veasna-proto"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=e61d393c8d7ec6ba9f183601c07951f0c4e9e315#e61d393c8d7ec6ba9f183601c07951f0c4e9e315"
+source = "git+https://github.com/veasna-im/veasna-core?rev=2adb252940a5ae7d67d95882ebd8b1df2502490f#2adb252940a5ae7d67d95882ebd8b1df2502490f"
 dependencies = [
  "base64 0.22.1",
  "bip39",
@@ -7000,6 +7024,15 @@ dependencies = [
  "pkg-config",
  "soup3-sys",
  "system-deps",
+]
+
+[[package]]
+name = "webp"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c071456adef4aca59bf6a583c46b90ff5eb0b4f758fc347cea81290288f37ce1"
+dependencies = [
+ "libwebp-sys",
 ]
 
 [[package]]

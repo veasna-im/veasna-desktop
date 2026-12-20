@@ -46,8 +46,110 @@ pub async fn sticker_file(state: State<'_, App>, sticker: Sticker) -> Res<Option
     Ok(Some(format!("data:image/webp;base64,{}", base64::engine::general_purpose::STANDARD.encode(data))))
 }
 
-/// A pack on a Main Server (`src` = `server:<host>`), as its public JSON.
+/// A pack as JSON: from its Main Server, or a P2P pack from one of `relays` (the relays its
+/// stickers name), its signature checked by the engine (PROTOCOL §5.6.3).
 #[tauri::command]
-pub async fn sticker_pack(src: String, pack: String) -> Res<String> {
-    stickers::fetch_pack(&src, &pack).await
+pub async fn sticker_pack(src: String, pack: String, relays: Option<Vec<String>>) -> Res<String> {
+    stickers::fetch_pack_via(&src, &pack, &relays.unwrap_or_default()).await
+}
+
+/// A picture made into a sticker file, for the pack maker.
+#[derive(serde::Serialize)]
+pub struct Made {
+    /// The WebP file, base64.
+    webp: String,
+    w: u32,
+    h: u32,
+    /// The file the person picked (for error lines).
+    name: String,
+    /// Why it couldn't be made, if it couldn't.
+    error: Option<String>,
+}
+
+/// Makes each picked picture into a sticker file (512 px WebP under 256 KiB), PROTOCOL §5.6.3.
+#[tauri::command]
+pub async fn make_stickers(paths: Vec<String>) -> Res<Vec<Made>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .take(100)
+            .map(|p| {
+                let name = std::path::Path::new(&p)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let made = std::fs::metadata(&p)
+                    .ok()
+                    .filter(|m| m.len() as usize <= veasna_core::sticker_maker::MAX_SOURCE_BYTES)
+                    .and_then(|_| std::fs::read(&p).ok())
+                    .ok_or_else(|| "That picture is too big or can't be read.".to_string())
+                    .and_then(|d| veasna_core::sticker_maker::make_sticker(&d));
+                match made {
+                    Ok(m) => Made {
+                        webp: base64::engine::general_purpose::STANDARD.encode(&m.webp),
+                        w: m.w,
+                        h: m.h,
+                        name,
+                        error: None,
+                    },
+                    Err(e) => Made { webp: String::new(), w: 0, h: 0, name, error: Some(e) },
+                }
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// One sticker of a pack being published.
+#[derive(serde::Deserialize)]
+pub struct NewOne {
+    id: String,
+    webp: String,
+    emoji: String,
+    #[serde(default)]
+    keywords: Vec<String>,
+}
+
+/// Publishes (or updates) one of this person's own packs to their relays; returns its JSON.
+#[tauri::command]
+pub async fn publish_sticker_pack(
+    state: State<'_, App>,
+    pack: String,
+    title: String,
+    icon: String,
+    stickers: Vec<NewOne>,
+) -> Res<String> {
+    let node = state.node().await?;
+    let mut list = Vec::with_capacity(stickers.len());
+    for s in stickers {
+        let webp = base64::engine::general_purpose::STANDARD
+            .decode(s.webp.as_bytes())
+            .map_err(|_| "A sticker's file is damaged.".to_string())?;
+        list.push(stickers::NewSticker { id: s.id, webp, emoji: s.emoji, keywords: s.keywords });
+    }
+    let v = node.publish_sticker_pack(&pack, &title, &icon, list).await.map_err(|e| e.to_string())?;
+    Ok(v.to_string())
+}
+
+/// This person's own packs, as JSON each; hands them to their relays again in the background so
+/// the relays keep them.
+#[tauri::command]
+pub async fn my_sticker_packs(state: State<'_, App>) -> Res<Vec<String>> {
+    let node = state.node().await?;
+    let packs = node.core().own_sticker_packs().map_err(plain)?;
+    if !packs.is_empty() {
+        let n = node.clone();
+        tauri::async_runtime::spawn(async move {
+            n.renew_sticker_packs().await;
+        });
+    }
+    Ok(packs.iter().filter_map(|p| p.json()).map(|v| v.to_string()).collect())
+}
+
+/// Takes one of this person's packs down from their relays.
+#[tauri::command]
+pub async fn remove_sticker_pack(state: State<'_, App>, pack: String) -> Res<()> {
+    let node = state.node().await?;
+    node.remove_sticker_pack(&pack).await.map_err(|e| e.to_string())
 }
