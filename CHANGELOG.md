@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Recording a voice message is easy to see: next to the blinking red dot and the time, a red mic glows with your voice and sound bars scroll in as you speak. In the player you can now drag along the waveform to move through a voice message.
 - Chat wallpapers show the moment you switch chats instead of popping in a moment later: the app reads every chat's wallpaper ahead of time, keeps it, and gets picture wallpapers ready to draw (nokor-im/nokor #400).
 - Link previews: pressing Preview on a YouTube link now shows its title, channel and thumbnail with a play button. Before, it found nothing when automatic previews were off: the app read only the first 256 KB of a page, and YouTube puts its title and picture about 840 KB into its page. Pages are now read up to the end of their header (2 MB at most), and YouTube links always use YouTube's own preview answer.
 - Group admins can be removed: an admin can remove another admin (who stays in the group), step down, or take an admin out of the group, as long as one admin is left. If none of a group's admins has been heard from for 30 days, a member can take it over; an admin who comes back sees who took over and can take it back. Two changes made at the same moment no longer leave members disagreeing: one wins everywhere, and the other person sees "Your change crossed with …". These tools show once everyone in the group has an app that knows them (nokor-im/nokor #323).

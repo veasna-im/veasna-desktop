@@ -46,3 +46,27 @@ export function nextSpeed(s: number): number {
   const i = SPEEDS.indexOf(s);
   return SPEEDS[(i + 1) % SPEEDS.length];
 }
+
+/** Bars in the live recording strip; one is added every 100 ms, so it shows the last ~3 s. */
+export const LIVE_BARS = 32;
+
+/**
+ * Turns a microphone RMS reading (0..1, speech is usually 0.02..0.3) into a bar height 0..1.
+ * The square root lifts quiet speech so the strip moves visibly while someone talks.
+ */
+export function liveLevel(rms: number): number {
+  if (!Number.isFinite(rms) || rms <= 0) return 0;
+  return Math.min(1, Math.sqrt(rms * 3));
+}
+
+/** Appends a level and keeps only the newest `max` (the strip scrolls in from the right). */
+export function pushLevel(
+  strip: number[],
+  level: number,
+  max = LIVE_BARS,
+): number[] {
+  const next =
+    strip.length >= max ? strip.slice(strip.length - max + 1) : strip.slice();
+  next.push(level);
+  return next;
+}

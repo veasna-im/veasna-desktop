@@ -876,18 +876,46 @@ input.code-input {
   min-width: 3.5em;
 }
 
-.rec-meter {
+/* Live recording signal: a mic whose glow follows the level, and bars scrolling in from the right. */
+.rec-mic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--danger);
+  font-size: 16px;
+  box-shadow: 0 0 0 calc(2px + var(--rec-level, 0) * 12px)
+    color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rec-mic {
+    transition: box-shadow 90ms linear;
+  }
+}
+
+.rec-strip {
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface-2);
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
   overflow: hidden;
 }
 
-.rec-meter span {
-  display: block;
-  height: 100%;
+.rec-strip span {
+  width: 3px;
+  flex: none;
+  border-radius: 2px;
   background: var(--brand-strong);
+}
+
+.voice-wave {
+  touch-action: none;
 }
 
 .voice {
