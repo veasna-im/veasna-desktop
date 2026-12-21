@@ -14,7 +14,9 @@ use std::net::IpAddr;
 use std::time::Duration;
 use url::Url;
 
-const MAX_HTML_BYTES: usize = 256 * 1024;
+/// A page is read up to its `</head>`, at most this much. YouTube pages are about 1.5 MB with
+/// their title and picture tags some 840 KB in, so the old 256 KiB found none of them.
+const MAX_HTML_BYTES: usize = 2 * 1024 * 1024;
 const MAX_JSON_BYTES: usize = 64 * 1024;
 const MAX_IMAGE_BYTES: usize = 256 * 1024;
 /// The longest side of a thumbnail, in pixels.
@@ -377,6 +379,24 @@ async fn read_capped(resp: &mut reqwest::Response, max: usize, what: &str) -> Re
     Ok(buf)
 }
 
+/// Reads a page up to its `</head>` (all the card needs), at most `max` bytes.
+async fn read_head(resp: &mut reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
+    let mut buf = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|_| "Could not read that web page.".to_string())? {
+        let from = buf.len().saturating_sub(7);
+        let take = (max - buf.len()).min(chunk.len());
+        buf.extend_from_slice(&chunk[..take]);
+        if has_head_end(&buf[from..]) || buf.len() >= max {
+            break;
+        }
+    }
+    Ok(buf)
+}
+
+fn has_head_end(bytes: &[u8]) -> bool {
+    bytes.windows(7).any(|w| w.eq_ignore_ascii_case(b"</head>"))
+}
+
 fn content_type(resp: &reqwest::Response) -> String {
     resp.headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -393,6 +413,11 @@ fn content_type(resp: &reqwest::Response) -> String {
 pub async fn fetch_preview(raw: &str, automatic: bool) -> Result<Option<LinkPreview>, String> {
     let url = parse_safe_url(raw)?;
     if !automatic {
+        // Preview pressed on a YouTube link (automatic previews off): YouTube's oEmbed answers
+        // with the title and thumbnail, where its page may be a consent form.
+        if let Some(site) = automatic_site(&url).filter(|site| matches!(site.source, Source::OEmbed)) {
+            return oembed_preview(&client()?, &url, site).await.map(Some);
+        }
         return page_preview(&url, Rule::Clicked, None).await.map(Some);
     }
     let Some(site) = automatic_site(&url) else {
@@ -426,7 +451,7 @@ async fn page_preview_with(
         return Err("That link is not a web page.".into());
     }
     let page_url = resp.url().clone();
-    let buf = read_capped(&mut resp, MAX_HTML_BYTES, "that web page").await?;
+    let buf = read_head(&mut resp, MAX_HTML_BYTES).await?;
 
     let html = String::from_utf8_lossy(&buf);
     let host = page_url.host_str().unwrap_or_default();
@@ -975,5 +1000,11 @@ mod tests {
 
         // Not on the list: nothing is sent, so nothing comes back.
         assert_eq!(runtime.block_on(fetch_preview("https://example.org/", true)).expect("no error"), None);
+    }
+
+    #[test]
+    fn head_end_is_found_in_any_case() {
+        assert!(has_head_end(b"<meta x></HEAD><body>"));
+        assert!(!has_head_end(b"<head><title>t</title></he"));
     }
 }

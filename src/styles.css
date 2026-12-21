@@ -746,6 +746,57 @@ input.code-input {
   font-weight: 600;
   color: var(--brand);
   margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Groups: each person's name in their own colour, their picture beside the last message of a run. */
+.msg.group-in {
+  position: relative;
+  margin-left: 48px;
+}
+
+.msg.group-in .sender {
+  color: hsl(var(--name-hue) 60% 34%);
+}
+
+:root[data-theme="dark"] .msg.group-in .sender {
+  color: hsl(var(--name-hue) 70% 72%);
+}
+
+.msg .sender-name {
+  border: none;
+  background: none;
+  padding: 0;
+  min-height: 24px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.msg .sender-name:hover {
+  text-decoration: underline;
+}
+
+.msg .role-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.msg .sender-pic {
+  position: absolute;
+  left: -48px;
+  bottom: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 .who-sub {
@@ -876,18 +927,46 @@ input.code-input {
   min-width: 3.5em;
 }
 
-.rec-meter {
+/* Live recording signal: a mic whose glow follows the level, and bars scrolling in from the right. */
+.rec-mic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--danger);
+  font-size: 16px;
+  box-shadow: 0 0 0 calc(2px + var(--rec-level, 0) * 12px)
+    color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rec-mic {
+    transition: box-shadow 90ms linear;
+  }
+}
+
+.rec-strip {
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface-2);
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
   overflow: hidden;
 }
 
-.rec-meter span {
-  display: block;
-  height: 100%;
+.rec-strip span {
+  width: 3px;
+  flex: none;
+  border-radius: 2px;
   background: var(--brand-strong);
+}
+
+.voice-wave {
+  touch-action: none;
 }
 
 .voice {

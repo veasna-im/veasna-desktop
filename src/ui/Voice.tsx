@@ -1,7 +1,15 @@
 // Voice messages (PROTOCOL §5.1): the recording bar that replaces the composer, and the player.
 // Recording and playing happen in the window; the engine only stores and sends the file.
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { barCount, bars, clock, nextSpeed, pickType } from "../lib/voice";
+import {
+  barCount,
+  bars,
+  clock,
+  liveLevel,
+  nextSpeed,
+  pickType,
+  pushLevel,
+} from "../lib/voice";
 
 const MAX_MS = 60 * 60 * 1000;
 const SPEED_KEY = "veasna.voiceSpeed";
@@ -23,6 +31,7 @@ export function Recorder(props: {
   const { send: done, cancel, failed } = props;
   const [elapsed, setElapsed] = createSignal(0);
   const [level, setLevel] = createSignal(0);
+  const [strip, setStrip] = createSignal<number[]>([]);
   const [ready, setReady] = createSignal(false);
   let sendBtn: HTMLButtonElement | undefined;
   let stream: MediaStream | undefined;
@@ -80,7 +89,10 @@ export function Recorder(props: {
       for (const v of buf) sum += v * v;
       const rms = Math.sqrt(sum / buf.length);
       levels.push(rms);
-      setLevel(Math.min(1, rms * 4));
+      const shown = liveLevel(rms);
+      setLevel(shown);
+      // A new bar every second tick (100 ms).
+      if (levels.length % 2 === 0) setStrip((s) => pushLevel(s, shown));
       const ms = performance.now() - started;
       setElapsed(ms);
       if (ms >= MAX_MS) finish?.(true);
@@ -148,8 +160,27 @@ export function Recorder(props: {
           ? "Recording. Press Send when you're done, or Escape to cancel."
           : "Starting the microphone…"}
       </span>
-      <span class="rec-meter" aria-hidden="true">
-        <span style={{ width: `${Math.round(level() * 100)}%` }} />
+      <span
+        class="rec-mic"
+        aria-hidden="true"
+        style={{ "--rec-level": String(level()) }}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <rect x="9" y="3" width="6" height="11" rx="3" fill="white" />
+          <path
+            d="M6 11a6 6 0 0 0 12 0M12 17v4"
+            stroke="white"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </span>
+      <span class="rec-strip" aria-hidden="true">
+        <For each={strip()}>
+          {(v) => (
+            <span style={{ height: `${Math.max(10, Math.round(v * 100))}%` }} />
+          )}
+        </For>
       </span>
       <button type="button" class="danger" onClick={() => finish?.(false)}>
         Cancel
@@ -271,9 +302,20 @@ export function VoicePlayer(props: {
         aria-valuemax={Math.round(total() / 1000)}
         aria-valuenow={Math.round(pos() / 1000)}
         aria-valuetext={`${clock(pos())} of ${clock(total())}`}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          void seek((e.clientX - r.left) / r.width);
+        onPointerDown={(e) => {
+          if (!props.available) return;
+          const el = e.currentTarget;
+          el.setPointerCapture(e.pointerId);
+          const at = (x: number) => {
+            const r = el.getBoundingClientRect();
+            return (x - r.left) / r.width;
+          };
+          void seek(at(e.clientX));
+          el.onpointermove = (m) => void seek(at(m.clientX));
+          el.onpointerup = () => {
+            el.onpointermove = null;
+            el.onpointerup = null;
+          };
         }}
         onKeyDown={(e) => {
           const step = 5000 / Math.max(1, total());
