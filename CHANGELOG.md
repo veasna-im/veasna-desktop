@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Early Bird badge now shows for the people who have it: the app uses veasna-core with badge bit 5 (veasna-core #88). An Early Bird badge alone does not let someone endorse others.
 - Mute a chat: the 🔔 Mute button at the top of a chat silences its notifications for 1 hour, 8 hours, 2 days or until you turn them back on; 🔕 Muted shows until when and has Unmute. A muted chat shows 🔕 in the list with a grey unread count, and doesn't count on the app icon. Your other devices (Veasna Lite and Nokor IM) follow.
 - Groups show each person's picture (or initials) beside their messages, once per run of messages, and their name in their own colour with an owner or admin label. Click the name or the picture to see their profile; Back returns to the group (nokor-im/nokor #406).
 - Recording a voice message is easy to see: next to the blinking red dot and the time, a red mic glows with your voice and sound bars scroll in as you speak. In the player you can now drag along the waveform to move through a voice message.
