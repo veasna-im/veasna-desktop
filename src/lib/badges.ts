@@ -1,8 +1,8 @@
 // Honour badges (PROTOCOL §2.6) and reputation levels (§2.7), in words. Tested in badges.test.ts.
 
-export const BIT = { tester: 1, supporter: 2, contributor: 4, verified: 8, official: 16, earlyUser: 32 } as const;
+export const BIT = { tester: 1, supporter: 2, contributor: 4, verified: 8, official: 16, earlyBird: 32 } as const;
 
-export type BadgeKind = "official" | "verified" | "tester" | "supporter" | "contributor" | "earlyUser";
+export type BadgeKind = "official" | "verified" | "tester" | "supporter" | "contributor" | "earlyBird";
 
 export interface Badge {
   kind: BadgeKind;
@@ -18,10 +18,10 @@ const WORDS: Record<BadgeKind, [string, string]> = {
   tester: ["Tester", "Helps test Veasna before releases."],
   supporter: ["Supporter", "Supports the Veasna project."],
   contributor: ["Contributor", "Contributed to Veasna's code, design or translations."],
-  "earlyUser": ["Early User", "One of the first people to use Veasna."],
+  "earlyBird": ["Early Bird", "One of the first people to use Veasna."],
 };
 
-/** The badges to show after a name: one check (Official beats Verified), then Tester, Supporter, Contributor, Early User. */
+/** The badges to show after a name: one check (Official beats Verified), then Tester, Supporter, Contributor, Early Bird. */
 export function badgesOf(bits: number): Badge[] {
   const out: BadgeKind[] = [];
   if (bits & BIT.official) out.push("official");
@@ -29,7 +29,7 @@ export function badgesOf(bits: number): Badge[] {
   if (bits & BIT.tester) out.push("tester");
   if (bits & BIT.supporter) out.push("supporter");
   if (bits & BIT.contributor) out.push("contributor");
-  if (bits & BIT.earlyUser) out.push("earlyUser");
+  if (bits & BIT.earlyBird) out.push("earlyBird");
   return out.map((kind) => ({ kind, label: WORDS[kind][0], explain: WORDS[kind][1] }));
 }
 

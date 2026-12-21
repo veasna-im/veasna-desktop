@@ -6,7 +6,7 @@ describe("badgesOf", () => {
     const all = badgesOf(BIT.tester | BIT.supporter | BIT.contributor | BIT.verified | BIT.official);
     expect(all.map((b) => b.kind)).toEqual(["official", "tester", "supporter", "contributor"]);
     expect(badgesOf(BIT.verified | BIT.contributor).map((b) => b.kind)).toEqual(["verified", "contributor"]);
-    expect(badgesOf(BIT.tester | BIT.earlyUser).map((b) => b.kind)).toEqual(["tester", "earlyUser"]);
+    expect(badgesOf(BIT.tester | BIT.earlyBird).map((b) => b.kind)).toEqual(["tester", "earlyBird"]);
   });
   it("shows nothing for no bits and ignores reserved ones", () => {
     expect(badgesOf(0)).toEqual([]);
