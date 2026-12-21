@@ -157,6 +157,12 @@ export interface GroupMember {
   admin: boolean;
   /** Their app supports group admins. */
   supports_admin: boolean;
+  /** Their app also supports Remove admin and Take over (`group_admin_v2`). */
+  supports_admin_v2: boolean;
+  /** A takeover put them aside while they were away; they may take the group back (§4.8.7.1). */
+  displaced: boolean;
+  /** When they last signed anything this computer got (their clock), 0 when never. */
+  heard_ms: number;
 }
 
 /** A group chat (PROTOCOL §4.8). Its uid_hex stands wherever a chat takes a contact's root. */
@@ -175,6 +181,14 @@ export interface Group {
   i_admin: boolean;
   /** Every member's app supports admins: only then are admin tools and invites shown. */
   all_support_admin: boolean;
+  /** Every member's app supports Remove admin, Step down, Take over and Take back. */
+  all_support_admin_v2: boolean;
+  /** Admins a takeover put aside (roots). */
+  displaced: string[];
+  /** A takeover put you aside: you may take the group back. */
+  i_displaced: boolean;
+  /** Every admin has been silent for 30 days: you may take the group over. */
+  can_take_over: boolean;
   /** The last change that was refused, in plain words; empty when none. */
   notice: string;
   last: Message | null;
@@ -702,6 +716,12 @@ export const api = {
   claimGroupAdmin: (uidHex: string) => invoke<Group>("claim_group_admin", { uidHex }),
   /** Makes members admins too; admins are never taken away. */
   makeGroupAdmins: (uidHex: string, members: string[]) => invoke<Group>("make_group_admins", { uidHex, members }),
+  /** Takes the admin right from a member, or steps down when it is you. One admin must be left. */
+  removeGroupAdmin: (uidHex: string, rootHex: string) => invoke<Group>("remove_group_admin", { uidHex, rootHex }),
+  /** Takes over a group whose admins have all been silent for 30 days. */
+  takeOverGroup: (uidHex: string) => invoke<Group>("take_over_group", { uidHex }),
+  /** Takes a group back after someone took it over while you were away. */
+  takeBackGroup: (uidHex: string) => invoke<Group>("take_back_group", { uidHex }),
   /** Invites a contact; they join when they accept. */
   inviteToGroup: (uidHex: string, rootHex: string) => invoke<void>("invite_to_group", { uidHex, rootHex }),
   groupInvites: () => invoke<GroupInvite[]>("group_invites"),

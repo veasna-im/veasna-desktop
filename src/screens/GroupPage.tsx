@@ -3,7 +3,7 @@ import { ChatPaper } from "../ui/Appearance";
 // leave (PROTOCOL §4.8.5–§4.8.9).
 import { createSignal, For, Show } from "solid-js";
 import { api, errorText, MAX_GROUP, type Contact, type Group } from "../api";
-import { memberLine } from "../lib/group";
+import { adminTools, memberLine, takenOverBy } from "../lib/group";
 import { Avatar } from "../ui/Avatar";
 
 export function GroupPage(props: {
@@ -23,13 +23,16 @@ export function GroupPage(props: {
   const [error, setError] = createSignal("");
   const [saved, setSaved] = createSignal("");
   const [confirmLeave, setConfirmLeave] = createSignal(false);
+  /** A demote, step down, takeover or take back waiting for "Yes". */
+  const [confirm, setConfirm] = createSignal<{ ask: string; yes: string; run: () => Promise<unknown>; ok: string } | null>(null);
+  const tools = () => (g() ? adminTools(g()!) : null);
 
   /** The group has admins: only they change it (§4.8.7). */
   const managed = () => (g()?.admins.length ?? 0) > 0;
   /** This account may change the name and the people. */
-  const canEdit = () => !g() || !managed() || g()!.i_admin;
+  const canEdit = () => !g() || !managed() || !!tools()?.inCharge;
   /** New people get an invite and join when they accept, instead of being added at once. */
-  const inviting = () => !!g() && managed() && g()!.i_admin && g()!.all_support_admin;
+  const inviting = () => !!g() && managed() && !!tools()?.inCharge && g()!.all_support_admin;
   const isAdmin = (root: string) => g()?.admins.includes(root) ?? false;
   const onlyAdmin = () => !!g()?.i_admin && g()!.admins.length === 1 && g()!.members.length > 1;
 
@@ -124,12 +127,30 @@ export function GroupPage(props: {
     }
   };
 
+  /** Whether a member's box may be unticked: admins only with v2, someone taken over from never. */
+  const canTakeOut = (root: string) => {
+    const m = g()?.members.find((x) => x.root_hex === root);
+    return !m || !g() || !tools()?.inCharge || tools()!.canTakeOut(m);
+  };
+
   const adminTag = (root: string) => (
-    <Show when={isAdmin(root)}>
-      {" "}
-      <span class="muted">(admin)</span>
-    </Show>
+    <>
+      <Show when={isAdmin(root)}>
+        {" "}
+        <span class="muted">(admin)</span>
+      </Show>
+      <Show when={g()?.displaced.includes(root)}>
+        {" "}
+        <span class="muted">(admin, away)</span>
+      </Show>
+    </>
   );
+
+  const ask = (ask: string, yes: string, run: () => Promise<unknown>, ok: string) => {
+    setError("");
+    setSaved("");
+    setConfirm({ ask, yes, run, ok });
+  };
 
   return (
     <>
@@ -228,7 +249,7 @@ export function GroupPage(props: {
                           <input
                             type="checkbox"
                             checked={picked().includes(c.root_hex)}
-                            disabled={(!picked().includes(c.root_hex) && full()) || isAdmin(c.root_hex)}
+                            disabled={(!picked().includes(c.root_hex) && full()) || !canTakeOut(c.root_hex)}
                             onChange={() => toggle(c.root_hex)}
                           />
                           <Avatar root={c.root_hex} sha={c.avatar} name={c.name} />
@@ -247,7 +268,7 @@ export function GroupPage(props: {
                           <input
                             type="checkbox"
                             checked={picked().includes(m.root_hex)}
-                            disabled={isAdmin(m.root_hex)}
+                            disabled={!canTakeOut(m.root_hex)}
                             onChange={() => toggle(m.root_hex)}
                           />
                           <Avatar root={m.root_hex} sha={null} name={m.name} />
@@ -275,28 +296,138 @@ export function GroupPage(props: {
               </div>
             </form>
           </Show>
-          <Show when={g() && g()!.i_admin && (g()!.all_support_admin || onlyAdmin()) && members().some((m) => !m.admin)}>
+          <Show when={g() && tools()?.takeBack}>
+            <section class="section" aria-labelledby="takeback-title">
+              <h3 id="takeback-title">Take the group back</h3>
+              <p class="muted">
+                {takenOverBy(g()!)} took over this group while you were away. You can take it back: you become its admin again,
+                and they stop being one.
+              </p>
+              <button
+                disabled={busy()}
+                onClick={() =>
+                  ask(
+                    "Take the group back? You become its admin again, and whoever took it over stops being one.",
+                    "Yes, take it back",
+                    () => api.takeBackGroup(g()!.uid_hex),
+                    "You are the group's admin again.",
+                  )
+                }
+              >
+                Take back
+              </button>
+            </section>
+          </Show>
+          <Show when={g() && tools()?.showAdmins && members().length > 0}>
             <section class="section" aria-labelledby="admins-title">
               <h3 id="admins-title">Admins</h3>
-              <p class="muted">Admins change the group's name and people, and invite others. An admin stays an admin until they leave.</p>
+              <p class="muted">
+                Admins change the group's name and people, and invite others.{" "}
+                {g()!.all_support_admin_v2
+                  ? "An admin can remove another admin, who stays in the group. The group always keeps one admin."
+                  : "Some members use an older app, so admins can't be removed yet."}
+              </p>
               <ul class="pick-list">
-                <For each={members().filter((m) => !m.admin)}>
+                <For each={members().filter((m) => tools()!.member(m) !== null)}>
                   {(m) => (
                     <li class="row">
                       <Avatar root={m.root_hex} sha={null} name={m.name} />
-                      <span>{m.name || "Someone"}</span>
-                      <button
-                        disabled={busy()}
-                        aria-label={`Make ${m.name || "this person"} an admin`}
-                        onClick={() => act(() => api.makeGroupAdmins(g()!.uid_hex, [m.root_hex]), `${m.name || "They"} can now change the group too.`)}
+                      <span>
+                        {m.name || "Someone"}
+                        {adminTag(m.root_hex)}
+                      </span>
+                      <Show
+                        when={tools()!.member(m) === "remove"}
+                        fallback={
+                          <button
+                            disabled={busy()}
+                            aria-label={`Make ${m.name || "this person"} an admin`}
+                            onClick={() =>
+                              act(() => api.makeGroupAdmins(g()!.uid_hex, [m.root_hex]), `${m.name || "They"} can now change the group too.`)
+                            }
+                          >
+                            Make admin
+                          </button>
+                        }
                       >
-                        Make admin
-                      </button>
+                        <button
+                          disabled={busy()}
+                          aria-label={`Remove ${m.name || "this person"} as admin`}
+                          onClick={() =>
+                            ask(
+                              `Remove ${m.name || "this person"} as admin? They stay in the group but can't change it any more.`,
+                              "Yes, remove admin",
+                              () => api.removeGroupAdmin(g()!.uid_hex, m.root_hex),
+                              `${m.name || "They"} is no longer an admin.`,
+                            )
+                          }
+                        >
+                          Remove admin
+                        </button>
+                      </Show>
                     </li>
                   )}
                 </For>
               </ul>
+              <Show when={tools()?.stepDown}>
+                <button
+                  disabled={busy()}
+                  onClick={() =>
+                    ask(
+                      "Stop being an admin? You stay in the group, and the other admins keep running it.",
+                      "Yes, step down",
+                      () => api.removeGroupAdmin(g()!.uid_hex, g()!.members.find((m) => m.me)!.root_hex),
+                      "You are no longer an admin.",
+                    )
+                  }
+                >
+                  Step down as admin
+                </button>
+              </Show>
             </section>
+          </Show>
+          <Show when={g() && tools()?.takeOver}>
+            <section class="section" aria-labelledby="takeover-title">
+              <h3 id="takeover-title">No admin around</h3>
+              <p class="muted">
+                None of this group's admins has been heard from for 30 days. You can take it over and become its admin. If an admin
+                comes back, they can take it back.
+              </p>
+              <button
+                disabled={busy()}
+                onClick={() =>
+                  ask(
+                    "Take over this group? You become its admin. The admins who are away can take it back when they return.",
+                    "Yes, take over",
+                    () => api.takeOverGroup(g()!.uid_hex),
+                    "You are the group's admin now.",
+                  )
+                }
+              >
+                Take over
+              </button>
+            </section>
+          </Show>
+          <Show when={confirm()}>
+            {(c) => (
+              <section class="section" role="alertdialog" aria-labelledby="confirm-ask">
+                <p id="confirm-ask">{c().ask}</p>
+                <div class="row">
+                  <button
+                    class="primary"
+                    disabled={busy()}
+                    onClick={() => {
+                      const cur = c();
+                      setConfirm(null);
+                      void act(cur.run, cur.ok);
+                    }}
+                  >
+                    {c().yes}
+                  </button>
+                  <button onClick={() => setConfirm(null)}>Cancel</button>
+                </div>
+              </section>
+            )}
           </Show>
           <Show when={g() && !managed() && g()!.all_support_admin}>
             <section class="section" aria-labelledby="claim-title">

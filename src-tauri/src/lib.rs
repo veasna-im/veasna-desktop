@@ -563,7 +563,41 @@ async fn claim_group_admin(state: State<'_, App>, uid_hex: String) -> Res<veasna
     Ok(g)
 }
 
-/// Makes members admins too. Admins are never taken away (§4.8.7).
+/// Takes the admin right from a member, or steps down when it is this account (§4.8.7).
+#[tauri::command]
+async fn remove_group_admin(
+    state: State<'_, App>,
+    uid_hex: String,
+    root_hex: String,
+) -> Res<veasna_core::Group> {
+    let node = state.node().await?;
+    let g = node
+        .core()
+        .remove_group_admin(&root_of(&uid_hex)?, &root_of(&root_hex)?, now())
+        .map_err(group_error)?;
+    node.kick();
+    Ok(g)
+}
+
+/// Takes over a group whose admins have all been silent for 30 days (§4.8.7.1).
+#[tauri::command]
+async fn take_over_group(state: State<'_, App>, uid_hex: String) -> Res<veasna_core::Group> {
+    let node = state.node().await?;
+    let g = node.core().take_over_group(&root_of(&uid_hex)?, now()).map_err(group_error)?;
+    node.kick();
+    Ok(g)
+}
+
+/// Takes a group back after a takeover put this account aside (§4.8.7.1).
+#[tauri::command]
+async fn take_back_group(state: State<'_, App>, uid_hex: String) -> Res<veasna_core::Group> {
+    let node = state.node().await?;
+    let g = node.core().take_back_group(&root_of(&uid_hex)?, now()).map_err(group_error)?;
+    node.kick();
+    Ok(g)
+}
+
+/// Makes members admins too (§4.8.7).
 #[tauri::command]
 async fn make_group_admins(
     state: State<'_, App>,
@@ -2081,6 +2115,9 @@ pub fn run() {
             leave_group,
             claim_group_admin,
             make_group_admins,
+            remove_group_admin,
+            take_over_group,
+            take_back_group,
             invite_to_group,
             group_invites,
             answer_group_invite,
