@@ -6,13 +6,14 @@ describe("badgesOf", () => {
     const all = badgesOf(BIT.tester | BIT.supporter | BIT.contributor | BIT.verified | BIT.official);
     expect(all.map((b) => b.kind)).toEqual(["official", "tester", "supporter", "contributor"]);
     expect(badgesOf(BIT.verified | BIT.contributor).map((b) => b.kind)).toEqual(["verified", "contributor"]);
+    expect(badgesOf(BIT.tester | BIT.earlyUser).map((b) => b.kind)).toEqual(["tester", "earlyUser"]);
   });
   it("shows nothing for no bits and ignores reserved ones", () => {
     expect(badgesOf(0)).toEqual([]);
     expect(badgesOf(1 << 9)).toEqual([]);
   });
   it("explains every badge in words", () => {
-    for (const b of badgesOf(31)) expect(b.explain.length).toBeGreaterThan(10);
+    for (const b of badgesOf(63)) expect(b.explain.length).toBeGreaterThan(10);
     expect(levelHint(0)).toMatch(/New/);
   });
 });

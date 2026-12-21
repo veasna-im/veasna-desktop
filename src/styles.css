@@ -1149,6 +1149,10 @@ img.avatar {
   color: #1f7a4d;
 }
 
+.badge.earlyUser {
+  color: #a35200;
+}
+
 .list .name {
   display: flex;
   align-items: center;

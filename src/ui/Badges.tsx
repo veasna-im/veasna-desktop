@@ -1,5 +1,5 @@
-// Honour badges after a name (PROTOCOL §2.6): the check first, then Tester, Supporter and
-// Contributor. Every icon says what it is in words (title and label), never by colour alone.
+// Honour badges after a name (PROTOCOL §2.6): the check first, then Tester, Supporter,
+// Contributor and Early User. Every icon says what it is in words (title and label), never by colour alone.
 import { For, Match, Show, Switch } from "solid-js";
 import { badgesOf, type BadgeKind } from "../lib/badges";
 
@@ -41,6 +41,19 @@ function Icon(props: { kind: BadgeKind; label: string }) {
             stroke-width="1.2"
             stroke-linecap="round"
             stroke-linejoin="round"
+          />
+        </Match>
+        <Match when={props.kind === "earlyUser"}>
+          {/* A sunrise: the sun half over the horizon, with rays. */}
+          <circle cx="8" cy="8" r="7.4" class="fill" />
+          <circle cx="8" cy="8" r="6.2" fill="none" stroke="#fff" stroke-width="0.8" />
+          <path d="M5.3 10 A2.7 2.7 0 0 1 10.7 10 Z" fill="#fff" />
+          <path
+            d="M4 11.1 H12 M8 4.6 V5.8 M5 5.9 L5.8 6.7 M11 5.9 L10.2 6.7 M3.8 8.4 H4.9 M11.1 8.4 H12.2"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1"
+            stroke-linecap="round"
           />
         </Match>
       </Switch>
