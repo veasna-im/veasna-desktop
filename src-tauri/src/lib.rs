@@ -581,7 +581,11 @@ async fn remove_group_admin(
 
 /// The owner hands the group to a member, who becomes an admin too (§4.8.7).
 #[tauri::command]
-async fn make_group_owner(state: State<'_, App>, uid_hex: String, root_hex: String) -> Res<veasna_core::Group> {
+async fn make_group_owner(
+    state: State<'_, App>,
+    uid_hex: String,
+    root_hex: String,
+) -> Res<veasna_core::Group> {
     let node = state.node().await?;
     let g = node
         .core()
