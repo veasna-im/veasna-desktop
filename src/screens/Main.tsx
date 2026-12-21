@@ -22,7 +22,7 @@ import { readAhead } from "../lib/wallCache";
 
 type View =
   | { kind: "chat"; root: string }
-  | { kind: "profile"; root: string }
+  | { kind: "profile"; root: string; from?: string }
   | { kind: "add" }
   | { kind: "link" }
   | { kind: "group"; root?: string }
@@ -223,6 +223,7 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
                 openProfile={() =>
                   setView(c().group ? { kind: "group", root: c().root_hex } : { kind: "profile", root: c().root_hex })
                 }
+                openPerson={(person) => setView({ kind: "profile", root: person, from: c().root_hex })}
               />
             )}
           </Match>
@@ -231,7 +232,10 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
               <Profile
                 root={(v() as { root: string }).root}
                 tick={tick()}
-                back={() => setView({ kind: "chat", root: (v() as { root: string }).root })}
+                back={() => {
+                  const p = v() as { root: string; from?: string };
+                  setView({ kind: "chat", root: p.from ?? p.root });
+                }}
                 changed={() => refetch()}
               />
             )}

@@ -97,3 +97,33 @@ export function successorOf(g: Group): GroupMember | undefined {
   const others = g.members.filter((m) => m.root_hex !== g.owner_hex).sort((a, b) => a.joined - b.joined);
   return others.find((m) => m.admin) ?? others[0];
 }
+
+/** Where a message sits in a run of messages from one person on one day. */
+export interface RunPlace {
+  /** The first of the run: their name goes above it. */
+  first: boolean;
+  /** The last of the run: their picture goes beside it. */
+  last: boolean;
+}
+
+const sameRun = (a: Message | undefined, b: Message | undefined): boolean =>
+  !!a && !!b && !a.outgoing && !b.outgoing && a.sender_hex === b.sender_hex &&
+  new Date(a.hlc_ms).toDateString() === new Date(b.hlc_ms).toDateString();
+
+/** For each message of a group, whether it starts or ends a run of one person's messages. */
+export function runPlaces(list: Message[]): RunPlace[] {
+  return list.map((m, i) => ({ first: !sameRun(list[i - 1], m), last: !sameRun(m, list[i + 1]) }));
+}
+
+/** The label next to a member's name: "owner", "admin", or nothing. */
+export function roleOf(g: Group, rootHex: string): "owner" | "admin" | null {
+  if (g.owner_hex && g.owner_hex === rootHex) return "owner";
+  return g.admins.includes(rootHex) ? "admin" : null;
+}
+
+/** A hue (0–359) for a person's name and initials, the same on every device. */
+export function nameHue(rootHex: string): number {
+  let h = 0;
+  for (const ch of rootHex.slice(0, 16)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return h;
+}

@@ -17,7 +17,7 @@ import { RichText } from "../ui/RichText";
 import { StatusIcon, tickOf } from "../ui/StatusIcon";
 import { Recorder, VoicePlayer } from "../ui/Voice";
 import { Forward } from "./Forward";
-import { memberLine, senderName } from "../lib/group";
+import { memberLine, nameHue, roleOf, runPlaces, senderName } from "../lib/group";
 import { statusLine, type ContactStatus } from "../lib/status";
 import { Loads, sideFor, whenNear } from "../lib/lazy";
 import { thumbUrl } from "../lib/media";
@@ -155,6 +155,8 @@ export function Chat(props: {
   back: () => void;
   changed: () => void;
   openProfile: () => void;
+  /** Opens a group member's profile (their name or picture above or beside a message). */
+  openPerson?: (rootHex: string) => void;
 }) {
   const root = () => props.contact.root_hex;
   const [paper] = createResource(() => [root(), props.tick] as const, async ([id]) => {
@@ -177,6 +179,11 @@ export function Chat(props: {
     return g ? senderName(g, m) : m.outgoing ? "You" : props.contact.name;
   };
   const [messages, { refetch }] = createResource(root, (r) => api.messages(r));
+  const shownRows = createMemo(() => rows(messages() ?? []));
+  /** Groups: the name on the first message of one person's run, their picture beside the last. */
+  const places = createMemo(() => runPlaces(shownRows()));
+  /** A member's picture, when they are one of your contacts. */
+  const pictureOf = (hex: string) => props.contacts.find((c) => c.root_hex === hex)?.avatar ?? null;
   const [pinned, { refetch: refetchPinned }] = createResource(root, (r) => api.pinnedMessages(r));
 
   // PROTOCOL §9.8: online / last seen for a 1:1 chat, asked again every minute while it's open.
@@ -714,15 +721,29 @@ export function Chat(props: {
           <Show when={messages()?.length === 0}>
             <li class="empty muted">No messages yet. Say hello.</li>
           </Show>
-          <For each={rows(messages() ?? [])}>
-            {(m) => (
+          <For each={shownRows()}>
+            {(m, i) => (
               <li
                 id={`msg-${m.id}`}
                 class="msg"
-                classList={{ out: m.outgoing, flash: flashId() === m.id, "is-sticker": !!m.sticker && !m.deleted }}
+                classList={{ out: m.outgoing, flash: flashId() === m.id, "is-sticker": !!m.sticker && !m.deleted, "group-in": !!group() && !m.outgoing }}
+                style={group() && !m.outgoing ? { "--name-hue": nameHue(m.sender_hex) } : undefined}
               >
+                <Show when={group() && !m.outgoing && places()[i()]?.last}>
+                  <button type="button" class="sender-pic" aria-label={`${from(m)}: view profile`} title={`${from(m)}: view profile`}
+                    onClick={() => props.openPerson?.(m.sender_hex)}>
+                    <Avatar root={m.sender_hex} sha={pictureOf(m.sender_hex)} name={from(m)} tick={props.tick} />
+                  </button>
+                </Show>
                 <Show when={group() && !m.outgoing} fallback={<span class="visually-hidden">{from(m)}:</span>}>
-                  <div class="sender">{from(m)}</div>
+                  <Show when={places()[i()]?.first} fallback={<span class="visually-hidden">{from(m)}:</span>}>
+                    <div class="sender">
+                      <button type="button" class="sender-name" title="View profile" onClick={() => props.openPerson?.(m.sender_hex)}>
+                        {from(m)}
+                      </button>
+                      <Show when={roleOf(group()!, m.sender_hex)}>{(r) => <span class="role-tag">{r()}</span>}</Show>
+                    </div>
+                  </Show>
                 </Show>
                 <Show when={byId(m.reply_to_id)}>
                   {(q) => (

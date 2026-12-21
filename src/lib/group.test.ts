@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Group, Message } from "../api";
-import { adminTools, groupChat, groupPreview, groupPreviewParts, memberLine, nameOf, senderName, successorOf } from "./group";
+import { adminTools, groupChat, groupPreview, groupPreviewParts, memberLine, nameHue, nameOf, roleOf, runPlaces, senderName, successorOf } from "./group";
 
 const msg = (o: Partial<Message>): Message => ({
   id: 1, env_id: "e", random_id: 0, outgoing: false, hlc_ms: 0, text: "hi", reply_to_id: null, edited: false,
@@ -21,6 +21,34 @@ const group = (o: Partial<Group> = {}): Group => ({
 });
 
 describe("groups", () => {
+  it("puts the name on the first and the picture on the last of one person's run", () => {
+    const day = Date.UTC(2026, 11, 21, 10);
+    const list = [
+      msg({ id: 1, sender_hex: "bb", hlc_ms: day }),
+      msg({ id: 2, sender_hex: "bb", hlc_ms: day + 1000 }),
+      msg({ id: 3, sender_hex: "cc", hlc_ms: day + 2000 }),
+      msg({ id: 4, outgoing: true, sender_hex: "aa", hlc_ms: day + 3000 }),
+      msg({ id: 5, sender_hex: "cc", hlc_ms: day + 4000 }),
+    ];
+    expect(runPlaces(list)).toEqual([
+      { first: true, last: false },
+      { first: false, last: true },
+      { first: true, last: true },
+      { first: true, last: true },
+      { first: true, last: true },
+    ]);
+  });
+  it("labels the owner and admins", () => {
+    const g = group({ admins: ["aa", "bb"], owner_hex: "aa" });
+    expect(roleOf(g, "aa")).toBe("owner");
+    expect(roleOf(g, "bb")).toBe("admin");
+    expect(roleOf(g, "cc")).toBeNull();
+  });
+  it("gives each person a steady name colour", () => {
+    expect(nameHue("bb")).toBe(nameHue("bb"));
+    expect(nameHue("bb")).not.toBe(nameHue("cc"));
+    expect(nameHue("ffffffffffffffffff")).toBeLessThan(360);
+  });
   it("names senders by contact name, then the name they sent", () => {
     expect(senderName(group(), msg({}))).toBe("Bob");
     expect(senderName(group(), msg({ sender_hex: "cc", sender_name: "Chan" }))).toBe("Chan");

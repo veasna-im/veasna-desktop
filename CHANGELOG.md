@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Groups show each person's picture (or initials) beside their messages, once per run of messages, and their name in their own colour with an owner or admin label. Click the name or the picture to see their profile; Back returns to the group (nokor-im/nokor #406).
 - Recording a voice message is easy to see: next to the blinking red dot and the time, a red mic glows with your voice and sound bars scroll in as you speak. In the player you can now drag along the waveform to move through a voice message.
 - Chat wallpapers show the moment you switch chats instead of popping in a moment later: the app reads every chat's wallpaper ahead of time, keeps it, and gets picture wallpapers ready to draw (nokor-im/nokor #400).
 - Link previews: pressing Preview on a YouTube link now shows its title, channel and thumbnail with a play button. Before, it found nothing when automatic previews were off: the app read only the first 256 KB of a page, and YouTube puts its title and picture about 840 KB into its page. Pages are now read up to the end of their header (2 MB at most), and YouTube links always use YouTube's own preview answer.
