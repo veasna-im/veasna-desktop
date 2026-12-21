@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Chat wallpapers show the moment you switch chats instead of popping in a moment later: the app reads every chat's wallpaper ahead of time, keeps it, and gets picture wallpapers ready to draw (nokor-im/nokor #400).
 - Link previews: pressing Preview on a YouTube link now shows its title, channel and thumbnail with a play button. Before, it found nothing when automatic previews were off: the app read only the first 256 KB of a page, and YouTube puts its title and picture about 840 KB into its page. Pages are now read up to the end of their header (2 MB at most), and YouTube links always use YouTube's own preview answer.
 - Group admins can be removed: an admin can remove another admin (who stays in the group), step down, or take an admin out of the group, as long as one admin is left. If none of a group's admins has been heard from for 30 days, a member can take it over; an admin who comes back sees who took over and can take it back. Two changes made at the same moment no longer leave members disagreeing: one wins everywhere, and the other person sees "Your change crossed with …". These tools show once everyone in the group has an app that knows them (nokor-im/nokor #323).
 - Sticker maker on a Mac (macOS 14 or later): "Cut out the subject" lifts the subject out of each new picture on your computer, on by default; a picture where nothing stands out is used whole. Windows and Linux have no cut-out.

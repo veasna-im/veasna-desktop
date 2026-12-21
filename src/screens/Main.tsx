@@ -1,5 +1,5 @@
 // The main window: contacts and chats on the left, the open chat (or a page) on the right.
-import { createResource, createSignal, For, type JSX, Match, onCleanup, onMount, Show, Switch } from "solid-js";
+import { createEffect, createResource, createSignal, For, type JSX, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { Search } from "./Search";
 import { api, errorText, type Contact, type GroupInvite, type Status } from "../api";
 import { messageTime, preview } from "../lib/format";
@@ -18,6 +18,7 @@ import { Nearby } from "./Nearby";
 import { RelayPage } from "./RelayAdmin";
 import { AddLink } from "./AddLink";
 import { groupChat, groupPreviewParts } from "../lib/group";
+import { readAhead } from "../lib/wallCache";
 
 type View =
   | { kind: "chat"; root: string }
@@ -42,6 +43,12 @@ export function Main(props: { status: Status; refreshStatus: () => void }) {
   };
   // Contacts and groups together: a group is a chat whose root is its id.
   const contacts = () => (people() ? [...people()!, ...(groups() ?? []).map(groupChat)] : undefined);
+  // Chat wallpapers are read (and pictures decoded) before a chat opens, so switching paints
+  // the wallpaper with the chat. Chats already read are skipped.
+  createEffect(() => {
+    const roots = (contacts() ?? []).filter((c) => c.state === "approved").map((c) => c.root_hex);
+    void readAhead(roots, (r) => api.wallpaper(r));
+  });
   const [loopback, { refetch: refetchLoopback }] = createResource(api.loopbackState);
   const [hideLoopback, setHideLoopback] = createSignal(localStorage.getItem("hide-loopback") === "1");
   const [loopbackError, setLoopbackError] = createSignal("");
