@@ -279,13 +279,21 @@ async fn alert(app: &AppHandle, ev: &Event) {
         let core = n.core();
         let contacts = core.contacts().unwrap_or_default();
         let groups = core.groups().unwrap_or_default();
-        let unread: u32 =
-            contacts.iter().filter(|c| c.state == ContactState::Approved).map(|c| c.unread).sum::<u32>()
-                + groups.iter().filter(|g| !g.left).map(|g| g.unread).sum::<u32>();
+        // Muted chats (PROTOCOL §7.1.2) don't count on the app icon and raise no notification.
+        let t = now();
+        let unread: u32 = contacts
+            .iter()
+            .filter(|c| c.state == ContactState::Approved && c.muted_until_ms <= t)
+            .map(|c| c.unread)
+            .sum::<u32>()
+            + groups.iter().filter(|g| !g.left && g.muted_until_ms <= t).map(|g| g.unread).sum::<u32>();
         let note = match ev {
             Event::MessageAdded { contact_hex, message_id } => {
                 core.message(*message_id).ok().flatten().filter(|m| !m.outgoing && !m.deleted).and_then(|m| {
                     if let Some(g) = groups.iter().find(|g| &g.uid_hex == contact_hex && !g.left) {
+                        if g.muted_until_ms > t {
+                            return None;
+                        }
                         // "Ana in Trip": the sender's name, then the group's.
                         let who = g
                             .members
@@ -296,9 +304,11 @@ async fn alert(app: &AppHandle, ev: &Event) {
                             .unwrap_or_else(|| "Someone".into());
                         return Some(alert_text(&format!("{who} in {}", g.title), &m, settings.notify_text));
                     }
-                    let c = contacts
-                        .iter()
-                        .find(|c| &c.root_hex == contact_hex && c.state == ContactState::Approved)?;
+                    let c = contacts.iter().find(|c| {
+                        &c.root_hex == contact_hex
+                            && c.state == ContactState::Approved
+                            && c.muted_until_ms <= t
+                    })?;
                     Some(alert_text(&c.name, &m, settings.notify_text))
                 })
             }
@@ -1308,6 +1318,17 @@ async fn file_info_preview(path: String) -> Res<StagedFileInfo> {
     Ok(StagedFileInfo { path, name, size, mime_type: mime.to_string(), thumb_url, photo, video })
 }
 
+/// Mutes a chat (a contact's root or a group's id) until `until_ms`, or unmutes it (`None`).
+/// The account's other devices follow (PROTOCOL §7.1.2).
+#[tauri::command]
+async fn set_mute(state: State<'_, App>, root_hex: String, until_ms: Option<i64>) -> Res<()> {
+    let node = state.node().await?;
+    let chat = root_of(&root_hex)?;
+    node.core().set_mute(&chat, until_ms, now()).map_err(plain)?;
+    node.kick();
+    Ok(())
+}
+
 #[tauri::command]
 async fn wallpaper(state: State<'_, App>, root_hex: String, value: Option<String>) -> Res<String> {
     let node = state.node().await?;
@@ -2176,6 +2197,7 @@ pub fn run() {
             send_file_bytes,
             file_info_preview,
             wallpaper,
+            set_mute,
             pin_message,
             unpin_message,
             pinned_messages,

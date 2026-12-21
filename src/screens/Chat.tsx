@@ -17,6 +17,7 @@ import { StatusIcon, tickOf } from "../ui/StatusIcon";
 import { Recorder, VoicePlayer } from "../ui/Voice";
 import { Forward } from "./Forward";
 import { memberLine, senderName } from "../lib/group";
+import { MuteButton } from "../ui/Mute";
 import { statusLine, type ContactStatus } from "../lib/status";
 import { Loads, sideFor, whenNear } from "../lib/lazy";
 import { thumbUrl } from "../lib/media";
@@ -617,7 +618,12 @@ export function Chat(props: {
             </span>
           </button>
         </div>
-        <button onClick={() => props.openProfile()}>{group() ? "Group" : "Profile"}</button>
+        <div class="row">
+          <Show when={props.contact.state === "approved" && !props.contact.group?.left}>
+            <MuteButton root={root()} until={props.contact.muted_until_ms} changed={() => props.changed()} />
+          </Show>
+          <button onClick={() => props.openProfile()}>{group() ? "Group" : "Profile"}</button>
+        </div>
       </header>
 
       <Show when={props.contact.state === "approved" && activePin()}>

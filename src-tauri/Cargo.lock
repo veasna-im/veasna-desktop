@@ -6763,7 +6763,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 [[package]]
 name = "veasna-core"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=961b58bd8cb10ffb460036a472ccc2f6cf07b2b1#961b58bd8cb10ffb460036a472ccc2f6cf07b2b1"
+source = "git+https://github.com/veasna-im/veasna-core?rev=32dd202a27d6a9fe68654e7ef61fa8b18c89c25a#32dd202a27d6a9fe68654e7ef61fa8b18c89c25a"
 dependencies = [
  "fs4",
  "hex",
@@ -6821,7 +6821,7 @@ dependencies = [
 [[package]]
 name = "veasna-proto"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=961b58bd8cb10ffb460036a472ccc2f6cf07b2b1#961b58bd8cb10ffb460036a472ccc2f6cf07b2b1"
+source = "git+https://github.com/veasna-im/veasna-core?rev=32dd202a27d6a9fe68654e7ef61fa8b18c89c25a#32dd202a27d6a9fe68654e7ef61fa8b18c89c25a"
 dependencies = [
  "base64 0.22.1",
  "bip39",

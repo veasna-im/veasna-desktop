@@ -11,7 +11,7 @@ const group = (o: Partial<Group> = {}): Group => ({
   uid_hex: "ff", title: "Trip", epoch: 1, left: false, removed: false, last: null, unread: 2, updated_ms: 0,
   admins: ["aa"], i_admin: true, all_support_admin: true, notice: "",
   all_support_admin_v2: false, owner_hex: "aa", i_owner: true, prev_owner_hex: "", succession_until_ms: 0,
-  can_claim_back: false, owner_away: false,
+  can_claim_back: false, owner_away: false, muted_until_ms: 0,
   members: [
     { root_hex: "aa", name: "Me", me: true, contact: false, admin: true, supports_admin: true, supports_admin_v2: false, owner: true, joined: 0, heard_ms: 0 },
     { root_hex: "bb", name: "Bob", me: false, contact: true, admin: false, supports_admin: true, supports_admin_v2: false, owner: false, joined: 1, heard_ms: 0 },

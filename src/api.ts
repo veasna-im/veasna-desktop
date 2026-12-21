@@ -202,6 +202,8 @@ export interface Group {
   last: Message | null;
   unread: number;
   updated_ms: number;
+  /** Notifications are muted until then (ms); 0 or a time passed: not muted (PROTOCOL §7.1.2). */
+  muted_until_ms: number;
 }
 
 /** An invite into a group, waiting for your answer (PROTOCOL §4.8.8). */
@@ -233,6 +235,8 @@ export interface Contact {
   /** Honour badge bits (see lib/badges.ts). */
   badges: number;
   last: Message | null;
+  /** Notifications are muted until then (ms); 0 or a time passed: not muted (PROTOCOL §7.1.2). */
+  muted_until_ms: number;
   /** Set when this chat is a group: the list shows groups and contacts together. */
   group?: Group;
 }
@@ -663,6 +667,8 @@ export const api = {
   videoClose: (job: string) => invoke<void>("video_close", { job }),
   videoSend: (video: VideoSend) => invoke<Message>("video_send", { video }),
   wallpaper: (rootHex: string, value?: string) => invoke<string>("wallpaper", { rootHex, value }),
+  /** Mutes a chat (contact root or group id) until `untilMs`, or unmutes it (null). Your other devices follow. */
+  setMute: (rootHex: string, untilMs: number | null) => invoke<void>("set_mute", { rootHex, untilMs }),
   pinMessage: (rootHex: string, messageId: number) => invoke<void>("pin_message", { rootHex, messageId }),
   unpinMessage: (rootHex: string, messageId: number) => invoke<void>("unpin_message", { rootHex, messageId }),
   pinnedMessages: (rootHex: string) => invoke<Message[]>("pinned_messages", { rootHex }),

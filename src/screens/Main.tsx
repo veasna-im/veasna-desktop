@@ -7,6 +7,7 @@ import { Avatar } from "../ui/Avatar";
 import { Badges } from "../ui/Badges";
 import { GroupIcon } from "../ui/GroupIcon";
 import { StatusIcon, tickOf } from "../ui/StatusIcon";
+import { isMuted, mutedLabel } from "../lib/mute";
 import { Profile } from "./Profile";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { Chat } from "./Chat";
@@ -362,6 +363,8 @@ function Group(props: {
   time?: boolean;
   tick: number;
 }) {
+  // Read `tick` so a mute that runs out shows at the next refresh of the list.
+  const mutedNow = (c: Contact) => props.tick >= 0 && isMuted(c.muted_until_ms);
   return (
     <Show when={props.items.length > 0}>
       <h2 class="section-title">{props.title}</h2>
@@ -385,6 +388,11 @@ function Group(props: {
                     </Show>
                     <span class="name-text">{c.name || "Unnamed"}</span>
                     <Badges bits={c.badges} />
+                    <Show when={mutedNow(c)}>
+                      <span class="muted-mark" role="img" aria-label="Muted" title={mutedLabel(c.muted_until_ms)}>
+                        🔕
+                      </span>
+                    </Show>
                   </span>
                   <span class="sub">{props.sub(c)}</span>
                 </span>
@@ -397,7 +405,7 @@ function Group(props: {
                       <span>{messageTime(c.last!.hlc_ms)}</span>
                     </span>
                     <Show when={c.unread > 0}>
-                      <span class="unread" aria-label={`${c.unread} unread`}>
+                      <span class="unread" classList={{ quiet: mutedNow(c) }} aria-label={`${c.unread} unread`}>
                         {c.unread > 99 ? "99+" : c.unread}
                       </span>
                     </Show>

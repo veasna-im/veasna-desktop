@@ -2577,3 +2577,49 @@ dialog.sticker-maker {
 .sticker-maker-fields label {
   font-size: 13px;
 }
+
+/* Mute (PROTOCOL §7.1.2): the header bell's menu, the list mark and a quieter unread count. */
+.mute {
+  position: relative;
+}
+
+.mute-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 220px;
+  display: grid;
+  gap: 2px;
+  padding: calc(var(--space) / 2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 32px rgb(16 24 40 / 16%);
+}
+
+.mute-menu button {
+  text-align: left;
+  min-height: 44px;
+}
+
+.mute-menu .hint {
+  margin: calc(var(--space) / 2) var(--space);
+  color: var(--text-2);
+}
+
+.mute .error {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  white-space: nowrap;
+}
+
+.muted-mark {
+  margin-left: 4px;
+  font-size: 0.85em;
+}
+
+.unread.quiet {
+  background: var(--text-2);
+}

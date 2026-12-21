@@ -14,6 +14,7 @@ export function groupChat(g: Group): Contact {
     avatar: null,
     badges: 0,
     last: g.last,
+    muted_until_ms: g.muted_until_ms,
     group: g,
   };
 }
