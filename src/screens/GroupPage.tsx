@@ -3,7 +3,7 @@ import { ChatPaper } from "../ui/Appearance";
 // leave (PROTOCOL §4.8.5–§4.8.9).
 import { createSignal, For, Show } from "solid-js";
 import { api, errorText, MAX_GROUP, type Contact, type Group } from "../api";
-import { adminTools, memberLine, takenOverBy } from "../lib/group";
+import { adminTools, memberLine, nameOf, successorOf } from "../lib/group";
 import { Avatar } from "../ui/Avatar";
 
 export function GroupPage(props: {
@@ -23,7 +23,7 @@ export function GroupPage(props: {
   const [error, setError] = createSignal("");
   const [saved, setSaved] = createSignal("");
   const [confirmLeave, setConfirmLeave] = createSignal(false);
-  /** A demote, step down, takeover or take back waiting for "Yes". */
+  /** A demote, step down, hand-on or claim back waiting for "Yes". */
   const [confirm, setConfirm] = createSignal<{ ask: string; yes: string; run: () => Promise<unknown>; ok: string } | null>(null);
   const tools = () => (g() ? adminTools(g()!) : null);
 
@@ -127,7 +127,7 @@ export function GroupPage(props: {
     }
   };
 
-  /** Whether a member's box may be unticked: admins only with v2, someone taken over from never. */
+  /** Whether a member's box may be unticked: admins only by the owner with v2, the owner never. */
   const canTakeOut = (root: string) => {
     const m = g()?.members.find((x) => x.root_hex === root);
     return !m || !g() || !tools()?.inCharge || tools()!.canTakeOut(m);
@@ -135,13 +135,13 @@ export function GroupPage(props: {
 
   const adminTag = (root: string) => (
     <>
-      <Show when={isAdmin(root)}>
+      <Show when={g()?.owner_hex === root}>
+        {" "}
+        <span class="muted">(owner)</span>
+      </Show>
+      <Show when={isAdmin(root) && g()?.owner_hex !== root}>
         {" "}
         <span class="muted">(admin)</span>
-      </Show>
-      <Show when={g()?.displaced.includes(root)}>
-        {" "}
-        <span class="muted">(admin, away)</span>
       </Show>
     </>
   );
@@ -296,26 +296,36 @@ export function GroupPage(props: {
               </div>
             </form>
           </Show>
-          <Show when={g() && tools()?.takeBack}>
-            <section class="section" aria-labelledby="takeback-title">
-              <h3 id="takeback-title">Take the group back</h3>
+          <Show when={g() && tools()?.claimBack}>
+            <section class="section" aria-labelledby="claimback-title">
+              <h3 id="claimback-title">Claim the group back</h3>
               <p class="muted">
-                {takenOverBy(g()!)} took over this group while you were away. You can take it back: you become its admin again,
-                and they stop being one.
+                While you were away, the members made {nameOf(g()!, g()!.owner_hex)} the owner. You can claim the group back
+                until {new Date(g()!.succession_until_ms).toLocaleDateString()}. They stay an admin.
               </p>
               <button
                 disabled={busy()}
                 onClick={() =>
                   ask(
-                    "Take the group back? You become its admin again, and whoever took it over stops being one.",
-                    "Yes, take it back",
-                    () => api.takeBackGroup(g()!.uid_hex),
-                    "You are the group's admin again.",
+                    "Claim the group back? You become its owner again, and the owner the members chose stays an admin.",
+                    "Yes, claim it back",
+                    () => api.claimGroupBack(g()!.uid_hex),
+                    "You own the group again.",
                   )
                 }
               >
-                Take back
+                Claim back
               </button>
+            </section>
+          </Show>
+          <Show when={g() && !g()!.left && g()!.owner_away}>
+            <section class="section" aria-labelledby="away-title">
+              <h3 id="away-title">The owner is away</h3>
+              <p class="muted">
+                {nameOf(g()!, g()!.owner_hex)} hasn't been heard from for 30 days. The members' apps are agreeing to make{" "}
+                {successorOf(g()!) ? nameOf(g()!, successorOf(g()!)!.root_hex) : "someone"} the owner. Two thirds of the members
+                must agree.
+              </p>
             </section>
           </Show>
           <Show when={g() && tools()?.showAdmins && members().length > 0}>
@@ -324,11 +334,11 @@ export function GroupPage(props: {
               <p class="muted">
                 Admins change the group's name and people, and invite others.{" "}
                 {g()!.all_support_admin_v2
-                  ? "An admin can remove another admin, who stays in the group. The group always keeps one admin."
+                  ? "Only the owner removes admins or hands the group on. Admins don't remove each other."
                   : "Some members use an older app, so admins can't be removed yet."}
               </p>
               <ul class="pick-list">
-                <For each={members().filter((m) => tools()!.member(m) !== null)}>
+                <For each={members().filter((m) => tools()!.member(m) !== null || tools()!.makeOwner(m))}>
                   {(m) => (
                     <li class="row">
                       <Avatar root={m.root_hex} sha={null} name={m.name} />
@@ -336,20 +346,18 @@ export function GroupPage(props: {
                         {m.name || "Someone"}
                         {adminTag(m.root_hex)}
                       </span>
-                      <Show
-                        when={tools()!.member(m) === "remove"}
-                        fallback={
-                          <button
-                            disabled={busy()}
-                            aria-label={`Make ${m.name || "this person"} an admin`}
-                            onClick={() =>
-                              act(() => api.makeGroupAdmins(g()!.uid_hex, [m.root_hex]), `${m.name || "They"} can now change the group too.`)
-                            }
-                          >
-                            Make admin
-                          </button>
-                        }
-                      >
+                      <Show when={tools()!.member(m) === "make"}>
+                        <button
+                          disabled={busy()}
+                          aria-label={`Make ${m.name || "this person"} an admin`}
+                          onClick={() =>
+                            act(() => api.makeGroupAdmins(g()!.uid_hex, [m.root_hex]), `${m.name || "They"} can now change the group too.`)
+                          }
+                        >
+                          Make admin
+                        </button>
+                      </Show>
+                      <Show when={tools()!.member(m) === "remove"}>
                         <button
                           disabled={busy()}
                           aria-label={`Remove ${m.name || "this person"} as admin`}
@@ -365,6 +373,22 @@ export function GroupPage(props: {
                           Remove admin
                         </button>
                       </Show>
+                      <Show when={tools()!.makeOwner(m)}>
+                        <button
+                          disabled={busy()}
+                          aria-label={`Make ${m.name || "this person"} the owner`}
+                          onClick={() =>
+                            ask(
+                              `Make ${m.name || "this person"} the owner? They become an admin too, and only they can remove admins. You stay an admin.`,
+                              "Yes, make owner",
+                              () => api.makeGroupOwner(g()!.uid_hex, m.root_hex),
+                              `${m.name || "They"} owns the group now.`,
+                            )
+                          }
+                        >
+                          Make owner
+                        </button>
+                      </Show>
                     </li>
                   )}
                 </For>
@@ -374,7 +398,7 @@ export function GroupPage(props: {
                   disabled={busy()}
                   onClick={() =>
                     ask(
-                      "Stop being an admin? You stay in the group, and the other admins keep running it.",
+                      "Stop being an admin? You stay in the group, and the owner keeps running it.",
                       "Yes, step down",
                       () => api.removeGroupAdmin(g()!.uid_hex, g()!.members.find((m) => m.me)!.root_hex),
                       "You are no longer an admin.",
@@ -384,28 +408,6 @@ export function GroupPage(props: {
                   Step down as admin
                 </button>
               </Show>
-            </section>
-          </Show>
-          <Show when={g() && tools()?.takeOver}>
-            <section class="section" aria-labelledby="takeover-title">
-              <h3 id="takeover-title">No admin around</h3>
-              <p class="muted">
-                None of this group's admins has been heard from for 30 days. You can take it over and become its admin. If an admin
-                comes back, they can take it back.
-              </p>
-              <button
-                disabled={busy()}
-                onClick={() =>
-                  ask(
-                    "Take over this group? You become its admin. The admins who are away can take it back when they return.",
-                    "Yes, take over",
-                    () => api.takeOverGroup(g()!.uid_hex),
-                    "You are the group's admin now.",
-                  )
-                }
-              >
-                Take over
-              </button>
             </section>
           </Show>
           <Show when={confirm()}>

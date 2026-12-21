@@ -579,20 +579,23 @@ async fn remove_group_admin(
     Ok(g)
 }
 
-/// Takes over a group whose admins have all been silent for 30 days (§4.8.7.1).
+/// The owner hands the group to a member, who becomes an admin too (§4.8.7).
 #[tauri::command]
-async fn take_over_group(state: State<'_, App>, uid_hex: String) -> Res<veasna_core::Group> {
+async fn make_group_owner(state: State<'_, App>, uid_hex: String, root_hex: String) -> Res<veasna_core::Group> {
     let node = state.node().await?;
-    let g = node.core().take_over_group(&root_of(&uid_hex)?, now()).map_err(group_error)?;
+    let g = node
+        .core()
+        .make_group_owner(&root_of(&uid_hex)?, &root_of(&root_hex)?, now())
+        .map_err(group_error)?;
     node.kick();
     Ok(g)
 }
 
-/// Takes a group back after a takeover put this account aside (§4.8.7.1).
+/// Claims a group back after the members replaced this account while it was away (§4.8.7.1).
 #[tauri::command]
-async fn take_back_group(state: State<'_, App>, uid_hex: String) -> Res<veasna_core::Group> {
+async fn claim_group_back(state: State<'_, App>, uid_hex: String) -> Res<veasna_core::Group> {
     let node = state.node().await?;
-    let g = node.core().take_back_group(&root_of(&uid_hex)?, now()).map_err(group_error)?;
+    let g = node.core().claim_group_back(&root_of(&uid_hex)?, now()).map_err(group_error)?;
     node.kick();
     Ok(g)
 }
@@ -2116,8 +2119,8 @@ pub fn run() {
             claim_group_admin,
             make_group_admins,
             remove_group_admin,
-            take_over_group,
-            take_back_group,
+            make_group_owner,
+            claim_group_back,
             invite_to_group,
             group_invites,
             answer_group_invite,

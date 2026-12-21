@@ -49,40 +49,51 @@ export function groupPreview(g: Group, text: string): string {
 export type MemberAdminAction = "make" | "remove" | null;
 
 /**
- * The admin tools a group shows this account. Older apps can't follow a demote or a takeover, so
- * those wait until every member's app supports them (`all_support_admin_v2`).
+ * The admin tools a group shows this account. Only the owner removes admins and hands the group on;
+ * admins change the name and people, make admins and step down. Older apps can't follow the owner
+ * rules, so those wait until every member's app supports them (`all_support_admin_v2`).
  */
 export function adminTools(g: Group) {
   const live = !g.left;
-  const inCharge = live && (g.i_admin || g.i_displaced);
+  const inCharge = live && g.i_admin;
   const v2 = g.all_support_admin_v2;
-  const adminCount = g.admins.length;
+  const owner = live && g.i_owner;
+  const handOnLocked = g.succession_until_ms > 0;
   return {
-    /** An admin, or an admin someone took over from: may change the group. */
+    /** An admin: may change the group. */
     inCharge,
-    /** The Admins list is shown (with Make admin and, with v2, Remove admin and Step down). */
-    showAdmins: inCharge && (g.all_support_admin || (g.i_admin && adminCount === 1)),
+    /** The Admins list is shown (with Make admin and, for the owner with v2, Remove admin and Make owner). */
+    showAdmins: inCharge && (g.all_support_admin || (g.i_admin && g.admins.length === 1)),
     member(m: GroupMember): MemberAdminAction {
       if (!inCharge || m.me) return null;
-      if (!m.admin) return g.all_support_admin || adminCount === 1 ? "make" : null;
-      return v2 ? "remove" : null;
+      if (!m.admin) return g.all_support_admin || g.admins.length === 1 ? "make" : null;
+      return owner && v2 && !m.owner && m.root_hex !== g.prev_owner_hex ? "remove" : null;
     },
-    /** You are one of several admins, and may give it up. */
-    stepDown: live && g.i_admin && adminCount > 1 && v2,
-    /** Every admin has been silent for 30 days, and you may take over. */
-    takeOver: live && g.can_take_over && v2,
-    /** Someone took over while you were away, and you may take it back. */
-    takeBack: live && g.i_displaced && v2,
-    /** An admin can't be taken out of the group while a takeover put them aside. */
+    /** The owner may hand the group to this member (not for 6 months after the members made them owner). */
+    makeOwner(m: GroupMember): boolean {
+      return owner && v2 && !m.me && !handOnLocked;
+    },
+    /** You are an admin but not the owner, and may give it up. */
+    stepDown: inCharge && !g.i_owner && v2,
+    /** The members replaced you while you were away, and you may claim the group back. */
+    claimBack: live && g.can_claim_back && v2,
+    /** The owner can't be taken out; admins only by the owner; the replaced owner not at all. */
     canTakeOut(m: GroupMember): boolean {
-      if (m.displaced) return false;
-      return !m.admin || (v2 && adminCount > 1);
+      if (m.owner || m.root_hex === g.prev_owner_hex) return false;
+      return !m.admin || (owner && v2);
     },
   };
 }
 
-/** Who took the group over, for "… took over this group while you were away". */
-export function takenOverBy(g: Group): string {
-  const names = g.members.filter((m) => m.admin && !m.me).map((m) => m.name || "Someone");
-  return names.length ? names.join(", ") : "Someone";
+/** A member's name by root, for the owner lines. */
+export function nameOf(g: Group, root: string): string {
+  const m = g.members.find((x) => x.root_hex === root);
+  if (m?.me) return "You";
+  return m?.name || "Someone";
+}
+
+/** Who comes after the owner: the earliest other admin, else the earliest other member (§4.8.7). */
+export function successorOf(g: Group): GroupMember | undefined {
+  const others = g.members.filter((m) => m.root_hex !== g.owner_hex).sort((a, b) => a.joined - b.joined);
+  return others.find((m) => m.admin) ?? others[0];
 }
