@@ -629,9 +629,10 @@ function LinkPreviews() {
           <span>Load previews automatically for well-known sites</span>
         </label>
         <p id="previews-hint" class="hint">
-          Only for a short list of big sites built into the app, such as YouTube, Wikipedia and GitHub.
-          That site sees this computer ask; the person who sent the link never does. Any other link
-          shows its preview only after you press Preview.
+          Only for a short list of sites built into the app: big ones such as YouTube, Wikipedia and
+          GitHub, and also inmean.org and khs.biz. That site sees this computer ask; the person who
+          sent the link doesn't, unless they run that site. Any other link shows its preview only
+          after you press Preview.
         </p>
       </div>
     </section>

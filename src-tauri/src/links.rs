@@ -220,6 +220,26 @@ const SITES: &[Site] = &[
         source: Source::Page,
         video: false,
     },
+    // Chosen by the maintainer. Whoever runs a trusted site sees the address of each computer
+    // that loads a preview, so Settings names these two.
+    Site {
+        name: "inmean.org",
+        hosts: Hosts::Under("inmean.org"),
+        pages: Pages::Any,
+        never: &[],
+        picture_hosts: &[Hosts::Under("inmean.org")],
+        source: Source::Page,
+        video: false,
+    },
+    Site {
+        name: "khs.biz",
+        hosts: Hosts::Under("khs.biz"),
+        pages: Pages::Any,
+        never: &[],
+        picture_hosts: &[Hosts::Under("khs.biz")],
+        source: Source::Page,
+        video: false,
+    },
 ];
 
 fn under(path: &str, prefix: &str) -> bool {
@@ -728,6 +748,11 @@ mod tests {
         assert_eq!(automatic("https://github.com/veasna-im/veasna-core"), Some("GitHub"));
         assert_eq!(automatic("https://www.google.com/search?q=phnom+penh"), Some("Google"));
         assert_eq!(automatic("https://www.google.com/maps/place/Royal+Palace"), Some("Google"));
+        assert_eq!(automatic("https://inmean.org/"), Some("inmean.org"));
+        assert_eq!(automatic("https://www.inmean.org/a"), Some("inmean.org"));
+        assert_eq!(automatic("https://a.b.inmean.org/c"), Some("inmean.org"));
+        assert_eq!(automatic("https://khs.biz/"), Some("khs.biz"));
+        assert_eq!(automatic("https://im.khs.biz/download"), Some("khs.biz"));
         // A capital letter in the host is the same host.
         assert_eq!(automatic("https://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ"), Some("YouTube"));
     }
@@ -745,6 +770,12 @@ mod tests {
             "https://www.youtube.com@evil.example/watch?v=abc",
             "https://wikipedia.org.evil.example/wiki/A",
             "https://notwikipedia.org/wiki/A",
+            "https://evilkhs.biz/",
+            "https://khs.biz.evil.org/",
+            "https://evilinmean.org/",
+            "https://inmean.org.evil.org/",
+            "https://evilgithub.com/a/b",
+            "https://github.com.evil.org/a/b",
             // Hosts that serve people's own content: there the "site" is the sender.
             "https://veasna-im.github.io/",
             "https://someone.blogspot.com/",
@@ -861,7 +892,12 @@ mod tests {
         ));
         assert!(allowed("https://github.com/a/b", "https://opengraph.githubassets.com/1/a-b"));
 
+        assert!(allowed("https://im.khs.biz/download", "https://khs.biz/card.png"));
+        assert!(allowed("https://inmean.org/", "https://www.inmean.org/card.png"));
+
         // The sender's own server, a look-alike, or not HTTPS: not loaded.
+        assert!(!allowed("https://khs.biz/", "https://khs.biz.evil.org/card.png"));
+        assert!(!allowed("https://inmean.org/", "https://evil.example/card.png"));
         assert!(!allowed("https://youtu.be/dQw4w9WgXcQ", "https://evil.example/pixel.jpg"));
         assert!(!allowed(
             "https://youtu.be/dQw4w9WgXcQ",
