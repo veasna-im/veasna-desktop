@@ -2,10 +2,26 @@
 
 ## Unreleased
 
-- Pairing with a code connects you both at once: no more waiting for the other person to approve (veasna-core #92). If a contact is stuck on waiting, pair again with a new code.
-- Builds from source connect right away, with no relay setup: the current relay list is built in, and the public iroh relays step in when none of those relays can be reached (veasna-core #90). A computer can be linked in any build.
-- More than one account on this computer: Settings → Accounts adds an account, switches between them and signs out of the current one. Only the current account is online; messages to the others arrive when you switch to them. If an account can't be opened, the others still can. Thanks to @rickyzhang555.
-- Your 24 words can be saved to a text file or copied to the clipboard, from the backup screen and Settings. Settings warns first.
+## 0.0.29
+
+### New
+
+- **More than one account on this computer.** Settings → Accounts adds an account, switches between them and signs out of the current one. Only the current account is online; messages to the others arrive when you switch to them. If an account can't be opened, the others still can (#69, #70).
+- **Save your 24 words.** Save them to a text file or copy them, from the backup screen or Settings. Anyone with these words can use your account, so Settings warns you first (#69, #70).
+
+### Improved
+
+- **Pairing with a code connects you both at once.** Nobody has to approve afterwards. If a contact is stuck on "waiting", pair again with a new code (veasna-core #92).
+- **You stay connected when your relays are down.** After about a minute without a working relay, the app switches to the public iroh relays, and goes back once one of yours works again. Messages stay end-to-end encrypted. While you are on a public relay, its operator can see which devices connect and when. Public relays don't hold messages for people who are offline, and pairing codes don't work there (veasna-core #90).
+- **Builds from source connect right away**, with no relay setup, and can link a computer (veasna-core #90).
+
+### Contributors
+
+- @rickyzhang555: several accounts on one computer, and saving the 24 words (#69)
+- @inmean
+
+## 0.0.25 — 2026-12-21
+
 - Early Bird badge now shows for the people who have it: the app uses veasna-core with badge bit 5 (veasna-core #88). An Early Bird badge alone does not let someone endorse others.
 - Mute a chat: the 🔔 Mute button at the top of a chat silences its notifications for 1 hour, 8 hours, 2 days or until you turn them back on; 🔕 Muted shows until when and has Unmute. A muted chat shows 🔕 in the list with a grey unread count, and doesn't count on the app icon. Your other devices (Veasna Lite and Nokor IM) follow.
 - Groups show each person's picture (or initials) beside their messages, once per run of messages, and their name in their own colour with an owner or admin label. Click the name or the picture to see their profile; Back returns to the group (nokor-im/nokor #406).
@@ -13,6 +29,9 @@
 - Chat wallpapers show the moment you switch chats instead of popping in a moment later: the app reads every chat's wallpaper ahead of time, keeps it, and gets picture wallpapers ready to draw (nokor-im/nokor #400).
 - Link previews: pressing Preview on a YouTube link now shows its title, channel and thumbnail with a play button. Before, it found nothing when automatic previews were off: the app read only the first 256 KB of a page, and YouTube puts its title and picture about 840 KB into its page. Pages are now read up to the end of their header (2 MB at most), and YouTube links always use YouTube's own preview answer.
 - Group admins can be removed: an admin can remove another admin (who stays in the group), step down, or take an admin out of the group, as long as one admin is left. If none of a group's admins has been heard from for 30 days, a member can take it over; an admin who comes back sees who took over and can take it back. Two changes made at the same moment no longer leave members disagreeing: one wins everywhere, and the other person sees "Your change crossed with …". These tools show once everyone in the group has an app that knows them (nokor-im/nokor #323).
+
+## 0.0.17 — 2026-12-20
+
 - Sticker maker on a Mac (macOS 14 or later): "Cut out the subject" lifts the subject out of each new picture on your computer, on by default; a picture where nothing stands out is used whole. Windows and Linux have no cut-out.
 - Groups have admins: whoever makes a group is its admin, and only admins change its name and people. Admins can make others admins, and people they add get an invite in the chat list (Join or Decline) instead of joining at once. A group with no admin shows "Become admin". Someone taken out of a group sees that an admin removed them. A member on an older app can't change the group: the change is undone for everyone, with a note saying who should update.
 - Make your own sticker packs: "Make a sticker pack" in the sticker panel. Pick pictures (PNG, JPEG, GIF or WebP); the app makes each one a 512 px sticker. Give each an emoji and, if you like, search words, then publish. Your relays keep the pack without any server, and anyone you send its stickers to can see them and add the pack. Your packs show in the panel, where you can edit them or take them down. A pack whose stickers were first published by someone else shows ⚠ on them and a note.
@@ -30,7 +49,13 @@
 - A picture that cannot become a background says why, on a line under the tiles. A background that could not be loaded or saved says so too.
 - Link previews: a link to a well-known site (YouTube, Wikipedia, GitHub, X, Facebook, Instagram, TikTok, and Google search and Maps pages) now shows its card by itself, with a picture and, for a video, a play button. Any other link still waits for Preview, and Settings → *Link previews* turns the automatic ones off. Only a site's own picture hosts are asked for a picture, and a site that sends the link on to another site gets no preview. This also repairs the Preview button, which could not load anything because the app's web request lacked its security settings (#42).
 - The Mac app is now signed with the project's Apple Developer ID and notarized by Apple, so it opens without the "unidentified developer" warning or any Terminal command.
+
+## 0.0.2 — 2026-12-17
+
 - The Mac app is back in releases: its disk image no longer waits for Finder on the build Mac.
+
+## 0.0.1 — 2026-12-17
+
 - Versions are now plain numbers, 0.0.1, 0.0.2 and on: the last number goes up by 1 with every change merged. Settings → About shows which version you have. The old test pre-releases are gone.
 - Release builds of the Mac app run on a Mac the project owns, so they no longer wait for GitHub's busy Mac machines.
 - No size limit on files any more: a file is read, sent and saved a part at a time, so even a very large one never has to fit in memory. Forwarding a file no longer makes a second copy of it (veasna-core #66).
