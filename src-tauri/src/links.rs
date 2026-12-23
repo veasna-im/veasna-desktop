@@ -198,7 +198,7 @@ const SITES: &[Site] = &[
         hosts: Hosts::Under("wikipedia.org"),
         pages: Pages::Any,
         never: &[],
-        picture_hosts: &[Hosts::Only("upload.wikimedia.org")],
+        picture_hosts: &[Hosts::Only("thumb.wikimedia.org upload.wikimedia.org")],
         source: Source::Page,
         video: false,
     },
@@ -890,6 +890,10 @@ mod tests {
             "https://en.wikipedia.org/wiki/Cambodia",
             "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Flag_of_Cambodia.svg/320px-Flag_of_Cambodia.svg.png"
         ));
+        assert!(allowed(
+            "https://en.wikipedia.org/wiki/Cambodia",
+            "https://thumb.wikimedia.org/a/1280px-Flag.png"
+        ));
         assert!(allowed("https://github.com/a/b", "https://opengraph.githubassets.com/1/a-b"));
 
         assert!(allowed("https://im.khs.biz/download", "https://khs.biz/card.png"));
@@ -1014,8 +1018,8 @@ mod tests {
     /// Asks the real YouTube once, to see that its answers still have this shape. Left out of
     /// the normal run; start it with `cargo test --lib -- --ignored`.
     #[test]
-    #[ignore = "asks the real YouTube"]
-    fn real_youtube_preview() {
+    #[ignore = "asks the real YouTube and Wikipedia"]
+    fn real_previews() {
         let runtime = tokio::runtime::Runtime::new().expect("a runtime for this test");
         let preview = runtime
             .block_on(fetch_preview("https://youtu.be/dQw4w9WgXcQ", true))
@@ -1033,6 +1037,11 @@ mod tests {
             preview.description,
             picture.len()
         );
+
+        // Fails when Wikipedia moves its pictures to a host the list lacks.
+        let page = "https://en.wikipedia.org/wiki/Cambodia";
+        let wiki = runtime.block_on(fetch_preview(page, true)).expect("no error").expect("a card");
+        assert!(wiki.image.is_some(), "{wiki:?}");
 
         // Not on the list: nothing is sent, so nothing comes back.
         assert_eq!(runtime.block_on(fetch_preview("https://example.org/", true)).expect("no error"), None);
