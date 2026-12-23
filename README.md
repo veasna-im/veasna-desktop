@@ -58,12 +58,12 @@ npm run tauri build    # make an installer for this computer
 
 ### Relays
 
-The app learns its relays from the signed relay list (PROTOCOL §10 in veasna-core); no relay
-address is written in this repository. Builds take the first place to fetch that list from
-`VEASNA_RELAY_LIST_URLS` (comma-separated `https://…/relays.json`), read at build time; the release
-workflow sets it from the repository variable of the same name. The same variable at run time
-overrides it. A build without it still finds the list from any contact it reaches. Lists are only
-used when the official key signed them.
+A build needs no relay setup. veasna-core has the current signed relay list built in (PROTOCOL §10
+there), and the app fetches newer ones by itself. When none of those relays can be reached, it uses
+the public iroh relays. Lists are only used when the official key signed them.
+
+`VEASNA_RELAY_LIST_URLS` (comma-separated `https://…/relays.json`) names more places to fetch the
+list from. It is read at build time, and the same variable at run time overrides it.
 
 Checks, the same as CI:
 

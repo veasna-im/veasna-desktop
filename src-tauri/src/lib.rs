@@ -148,6 +148,7 @@ fn net_config(data: &Path) -> Res<NetConfig> {
     }
     Ok(NetConfig {
         relays,
+        own_relays_only: false,
         bind: None,
         app: format!("veasna-desktop/{}", env!("CARGO_PKG_VERSION")),
         beacon: s.lan,
@@ -159,10 +160,10 @@ fn net_config(data: &Path) -> Res<NetConfig> {
     })
 }
 
-/// Where the first signed relay list comes from (PROTOCOL §10). Builds name these at build time
-/// (`VEASNA_RELAY_LIST_URLS`, comma-separated), so no relay host is written into the source; the
-/// same variable at run time overrides it. Once the app has a list, it fetches from the relays in
-/// it, and peers pass newer lists on.
+/// More places to fetch the signed relay list from (PROTOCOL §10), usually none: veasna-core has
+/// the current list built in, the app fetches newer ones from the relays in it, and peers pass
+/// them on. A build can name some in `VEASNA_RELAY_LIST_URLS` (comma-separated); the same variable
+/// at run time overrides it.
 fn relay_list_urls() -> Vec<String> {
     let from = std::env::var("VEASNA_RELAY_LIST_URLS")
         .ok()
@@ -854,13 +855,6 @@ fn group_error(e: veasna_core::Error) -> String {
 }
 
 /// How this computer is connected, for the status line. `None` while the account is closed.
-/// Whether this build knows where to fetch the relay list (PROTOCOL §10). A build without one
-/// can't go online until a peer passes a list on or the person adds a relay.
-#[tauri::command]
-fn relay_list_known() -> bool {
-    !relay_list_urls().is_empty()
-}
-
 #[tauri::command]
 async fn connection(state: State<'_, App>) -> Res<Option<veasna_core::net::NetStatus>> {
     Ok(state.node.lock().await.as_ref().map(|n| n.status()))
@@ -1128,11 +1122,7 @@ async fn link_new_show(app: AppHandle, state: State<'_, App>, qr: bool) -> Res<L
     if state.db().exists() {
         return Err("There is already an account on this computer.".into());
     }
-    let urls = relay_list_urls();
-    if urls.is_empty() {
-        return Err("This build doesn't know where to find relays, so it can't link. Restore with your 24 words instead.".into());
-    }
-    let link = veasna_core::net::NewDeviceLink::open(&urls, qr).await.map_err(pair_error)?;
+    let link = veasna_core::net::NewDeviceLink::open(&relay_list_urls(), qr).await.map_err(pair_error)?;
     let code = link.code.display().to_string();
     let qr_svg = if qr {
         use base64::Engine;
@@ -2443,7 +2433,6 @@ pub fn run() {
             set_notify,
             set_settings,
             inspect_answer,
-            relay_list_known,
         ])
         .build(tauri::generate_context!());
     let app = match result {

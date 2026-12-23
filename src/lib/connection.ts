@@ -11,11 +11,7 @@ export interface ConnectionText {
   long: string;
 }
 
-/**
- * `listKnown` is false in a build that doesn't know where to get the relay list: then "Connecting…"
- * would never end, so it says plainly that it is offline and why.
- */
-export function describe(c: Connection | null | undefined, lan: boolean, listKnown = true): ConnectionText {
+export function describe(c: Connection | null | undefined, lan: boolean): ConnectionText {
   if (!c) return { level: "busy", short: "Starting…", long: "Veasna Lite is starting." };
   const waiting =
     c.waiting === 0 ? "" : c.waiting === 1 ? " 1 message is waiting to be delivered." : ` ${c.waiting} messages are waiting to be delivered.`;
@@ -26,13 +22,6 @@ export function describe(c: Connection | null | undefined, lan: boolean, listKno
         ? " Messages sent while you're away are kept for you."
         : " Messages sent while you're away can't be kept for you right now.";
     return { level: "ok", short: c.waiting > 0 ? `Online · ${c.waiting} waiting` : "Online", long: `Connected through ${host}.${mail}${waiting}` };
-  }
-  if (c.relays === 0 && c.relay_list_seq === null && !listKnown) {
-    return {
-      level: "off",
-      short: "Offline · no relays",
-      long: `This copy of Veasna Lite has no relay list, so ${lan ? "only contacts on this network" : "no one"} can reach you, and requests you send wait until you're online. Add a relay in Connection settings, or install a release build.${waiting}`,
-    };
   }
   if (c.relays === 0 && c.relay_list_seq === null) {
     return {

@@ -17,11 +17,8 @@ d("connection status", () => {
     expect(describe(null, true).short).toBe("Starting…");
   });
 
-  it("says offline, not connecting, when the build has no relay list", () => {
+  it("says connecting while it has no relay yet", () => {
     const none = { ...base, online: false, home_relay: null, relays: 0, relay_list_seq: null };
     expect(describe(none, true).short).toBe("Connecting…");
-    const off = describe(none, true, false);
-    expect(off).toMatchObject({ level: "off", short: "Offline · no relays" });
-    expect(off.long).toContain("Connection settings");
   });
 });

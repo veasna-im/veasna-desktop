@@ -5,13 +5,12 @@ import { describe } from "../lib/connection";
 
 export function ConnectionStatus(props: { tick: number; openSettings: () => void }) {
   const [settings] = createResource(api.getSettings);
-  const [listKnown] = createResource(api.relayListKnown);
   // Refreshed every 5 seconds and whenever something arrives (tick).
   const [conn, { refetch }] = createResource(() => props.tick, () => api.connection());
   const timer = setInterval(() => refetch(), 5000);
   onCleanup(() => clearInterval(timer));
   const [open, setOpen] = createSignal(false);
-  const text = () => describe(conn.latest, settings.latest?.lan ?? true, listKnown.latest ?? true);
+  const text = () => describe(conn.latest, settings.latest?.lan ?? true);
 
   return (
     <div class="conn">

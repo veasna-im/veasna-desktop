@@ -6,7 +6,6 @@
 #   scripts/mac-inspect-install.sh            build, install, don't open it
 #   scripts/mac-inspect-install.sh --open     also open it afterwards
 #   scripts/mac-inspect-install.sh --no-build install the last build again
-#   scripts/mac-inspect-install.sh --no-relays  build without the relay list (offline test)
 #
 # The build gets the release relay list (VEASNA_RELAY_LIST_URLS, the repository variable via gh, or
 # a git-ignored relay-list.local), as release builds do, so it can go online.
@@ -19,27 +18,22 @@ cd "$(dirname "$0")/.."
 NAME="Veasna Lite Inspect"
 ID="im.veasna.lite.inspect"
 DEST="/Applications/$NAME.app"
-build=1 open_it=0 no_relays=0
+build=1 open_it=0
 for a in "$@"; do
   case "$a" in
     --open) open_it=1 ;;
     --no-build) build=0 ;;
-    --no-relays) no_relays=1 ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
 [ "$(uname -s)" = Darwin ] || { echo "macOS only" >&2; exit 1; }
 # The release relay list, as release builds get it: the variable, else the repository's Actions
-# variable of the same name (read with gh), else a git-ignored relay-list.local file. No relay host
-# is written into the source. --no-relays builds without one (it then says "Offline · no relays").
-if [ -z "${VEASNA_RELAY_LIST_URLS:-}" ] && [ "$no_relays" = 0 ]; then
+# variable of the same name (read with gh), else a git-ignored relay-list.local file. Without
+# any, the app uses the list built into veasna-core.
+if [ -z "${VEASNA_RELAY_LIST_URLS:-}" ]; then
   VEASNA_RELAY_LIST_URLS="$(gh variable get VEASNA_RELAY_LIST_URLS -R veasna-im/veasna-desktop 2>/dev/null || true)"
   [ -n "$VEASNA_RELAY_LIST_URLS" ] || VEASNA_RELAY_LIST_URLS="$(cat relay-list.local 2>/dev/null || true)"
-  [ -n "$VEASNA_RELAY_LIST_URLS" ] || {
-    echo "No relay list: set VEASNA_RELAY_LIST_URLS, sign in to gh, or write relay-list.local (or pass --no-relays)." >&2
-    exit 1
-  }
 fi
 export VEASNA_RELAY_LIST_URLS
 
