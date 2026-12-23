@@ -207,7 +207,9 @@ const SITES: &[Site] = &[
         hosts: Hosts::Only("github.com gist.github.com"),
         pages: Pages::Any,
         never: &[],
-        picture_hosts: &[Hosts::Only("opengraph.githubassets.com avatars.githubusercontent.com")],
+        picture_hosts: &[Hosts::Only(
+            "opengraph.githubassets.com repository-images.githubusercontent.com avatars.githubusercontent.com",
+        )],
         source: Source::Page,
         video: false,
     },
@@ -895,6 +897,8 @@ mod tests {
             "https://thumb.wikimedia.org/a/1280px-Flag.png"
         ));
         assert!(allowed("https://github.com/a/b", "https://opengraph.githubassets.com/1/a-b"));
+        assert!(allowed("https://github.com/a/b", "https://repository-images.githubusercontent.com/1/a"));
+        assert!(!allowed("https://github.com/a/b", "https://raw.githubusercontent.com/a/b/main/x.png"));
 
         assert!(allowed("https://im.khs.biz/download", "https://khs.biz/card.png"));
         assert!(allowed("https://inmean.org/", "https://www.inmean.org/card.png"));
@@ -1042,6 +1046,11 @@ mod tests {
         let page = "https://en.wikipedia.org/wiki/Cambodia";
         let wiki = runtime.block_on(fetch_preview(page, true)).expect("no error").expect("a card");
         assert!(wiki.image.is_some(), "{wiki:?}");
+
+        // A project with a picture of its own, which GitHub serves from another host.
+        let page = "https://github.com/tauri-apps/tauri";
+        let repo = runtime.block_on(fetch_preview(page, true)).expect("no error").expect("a card");
+        assert!(repo.image.is_some(), "{repo:?}");
 
         // Not on the list: nothing is sent, so nothing comes back.
         assert_eq!(runtime.block_on(fetch_preview("https://example.org/", true)).expect("no error"), None);

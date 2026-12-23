@@ -9,6 +9,7 @@
 ### Fixed
 
 - **Wikipedia links show their picture again** when the preview loads by itself. Wikipedia moved its pictures to a new address.
+- **GitHub links show the picture a project chose for itself** when the preview loads by itself. Until now only GitHub's own standard picture appeared.
 - **No crash when you quit while messages are still being saved.** Signing out or switching accounts now also stops the old account's background work (veasna-core #95).
 
 ## 0.0.30
