@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pairing with a code connects you both at once: no more waiting for the other person to approve (veasna-core #92). If a contact is stuck on waiting, pair again with a new code.
 - Builds from source connect right away, with no relay setup: the current relay list is built in, and the public iroh relays step in when none of those relays can be reached (veasna-core #90). A computer can be linked in any build.
 - More than one account on this computer: Settings → Accounts adds an account, switches between them and signs out of the current one. Only the current account is online; messages to the others arrive when you switch to them. If an account can't be opened, the others still can. Thanks to @rickyzhang555.
 - Your 24 words can be saved to a text file or copied to the clipboard, from the backup screen and Settings. Settings warns first.
