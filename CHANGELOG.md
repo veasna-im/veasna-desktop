@@ -6,6 +6,10 @@
 
 - **Links to inmean.org and khs.biz show their preview by themselves**, subdomains included, like YouTube and GitHub links. Settings → *Link previews* names them and still turns automatic previews off. Those sites, like the others on the list, see the computer that loads the preview.
 
+### Fixed
+
+- **No crash when you quit while messages are still being saved.** Signing out or switching accounts now also stops the old account's background work (veasna-core #95).
+
 ## 0.0.30
 
 ### New
