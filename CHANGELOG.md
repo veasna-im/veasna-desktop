@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.0.29
+## 0.0.30
 
 ### New
 
@@ -28,7 +28,7 @@
 - Recording a voice message is easy to see: next to the blinking red dot and the time, a red mic glows with your voice and sound bars scroll in as you speak. In the player you can now drag along the waveform to move through a voice message.
 - Chat wallpapers show the moment you switch chats instead of popping in a moment later: the app reads every chat's wallpaper ahead of time, keeps it, and gets picture wallpapers ready to draw (nokor-im/nokor #400).
 - Link previews: pressing Preview on a YouTube link now shows its title, channel and thumbnail with a play button. Before, it found nothing when automatic previews were off: the app read only the first 256 KB of a page, and YouTube puts its title and picture about 840 KB into its page. Pages are now read up to the end of their header (2 MB at most), and YouTube links always use YouTube's own preview answer.
-- Group admins can be removed: an admin can remove another admin (who stays in the group), step down, or take an admin out of the group, as long as one admin is left. If none of a group's admins has been heard from for 30 days, a member can take it over; an admin who comes back sees who took over and can take it back. Two changes made at the same moment no longer leave members disagreeing: one wins everywhere, and the other person sees "Your change crossed with …". These tools show once everyone in the group has an app that knows them (nokor-im/nokor #323).
+- Group owner: each group has one owner, the earliest admin unless the owner hands it on. Only the owner removes admins or makes someone else owner; other admins can step down. When the owner has been away for 30 days, the members' apps agree by themselves on the next one, and the old owner can claim the group back within 6 months. These tools show once everyone in the group has an app that knows them (#61, nokor-im/nokor #323).
 
 ## 0.0.17 — 2026-12-20
 
@@ -42,6 +42,7 @@
 - A photo sent smaller keeps its colours: the picture's colour profile now goes with it, so wide-colour photos from an iPhone or Mac no longer look dull on the other side.
 - A file you save from a chat is marked as downloaded, the way a browser marks one, so your computer checks an app or script in it before it runs. The chat's Open link opens only files you saved from a chat.
 - Pictures are sent smaller: at most 2048 px on the long side, as JPEG, without their tags (so without a location). Tick "Send the original file" under an attached picture to send it as it is.
+- Chat wallpapers: choose a default for this computer, or one for a single chat, which your other devices follow too. Only you see it. Settings also has light or dark mode, an accent colour and the message size (#46).
 - After you save a file from a chat, the chat offers to open it with its usual app.
 - Appearance has two ready-made looks, Day Classic and Night Accent, that set light or dark mode and the accent colour together.
 - The time under a message now grows with the message size setting, together with the message text.
@@ -50,12 +51,22 @@
 - Link previews: a link to a well-known site (YouTube, Wikipedia, GitHub, X, Facebook, Instagram, TikTok, and Google search and Maps pages) now shows its card by itself, with a picture and, for a video, a play button. Any other link still waits for Preview, and Settings → *Link previews* turns the automatic ones off. Only a site's own picture hosts are asked for a picture, and a site that sends the link on to another site gets no preview. This also repairs the Preview button, which could not load anything because the app's web request lacked its security settings (#42).
 - The Mac app is now signed with the project's Apple Developer ID and notarized by Apple, so it opens without the "unidentified developer" warning or any Terminal command.
 
+## 0.0.3 — 2026-12-17
+
+- The Mac app is available: 0.0.1 and 0.0.2 had only Windows and Linux installers, because the disk image waited for Finder on the build Mac (#40, #41).
+
 ## 0.0.2 — 2026-12-17
 
-- The Mac app is back in releases: its disk image no longer waits for Finder on the build Mac.
+- No change in the app. A first try at the missing Mac installer, which came with 0.0.3 (#40).
 
 ## 0.0.1 — 2026-12-17
 
+The first numbered release, with everything since the first test builds. It has no Mac installer.
+
+- Pinned messages: pin a message from its menu, and see the pinned ones in a bar at the top of the chat (#37).
+- Attach several files at once, by dragging, pasting or picking them, with a caption or as a reply. A file on its way shows its progress and speed, and can be cancelled or tried again (#37).
+- Text formatting in messages: bold, italic, struck out, spoiler and code (#37).
+- Groups stand out from people: rounded square pictures, a group icon, and the sender's name in the chat list (#38).
 - Versions are now plain numbers, 0.0.1, 0.0.2 and on: the last number goes up by 1 with every change merged. Settings → About shows which version you have. The old test pre-releases are gone.
 - Release builds of the Mac app run on a Mac the project owns, so they no longer wait for GitHub's busy Mac machines.
 - No size limit on files any more: a file is read, sent and saved a part at a time, so even a very large one never has to fit in memory. Forwarding a file no longer makes a second copy of it (veasna-core #66).
@@ -105,3 +116,8 @@
 - Clearer layout: the welcome screen's buttons are full width with room between them, and every form has its buttons in one row under the fields.
 - Test builds: a Release workflow makes the macOS (universal), Windows and Linux installers and publishes them on GitHub; a tag with a hyphen makes a pre-release.
 - First working app: create an account and back up its 24 words (checked by typing two of them), or restore one; add contacts by link and accept or block requests; chat with replies, edits, deletes, reactions and delivered ticks; send files up to 64 MB and see pictures in the chat; choose relays and a relay that keeps messages while you're offline. The database key is kept in the system keychain. Light and dark mode, keyboard and screen reader friendly.
+
+### Contributors
+
+- @rickyzhang555: pinned messages, several attachments with captions, transfer progress with cancel and retry, text formatting, a clearer look for groups, and badges beside the name (#33, #37, #38, veasna-core #68)
+- @inmean
