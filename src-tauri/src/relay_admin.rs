@@ -18,6 +18,7 @@ fn words(e: NetError) -> String {
         NetError::Protocol(_) => {
             "The relay answered something this app can't read. Update the app or the relay.".into()
         }
+        NetError::Removed => "This computer was removed from your account.".into(),
         NetError::Cancelled => "Transfer cancelled.".into(),
     }
 }

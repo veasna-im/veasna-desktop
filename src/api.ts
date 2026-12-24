@@ -325,6 +325,8 @@ export interface Status {
   fingerprint: string;
   backed_up: boolean;
   key_home: "keychain" | "file" | null;
+  /** Another device removed this computer from the account; it stays closed. */
+  removed: boolean;
 }
 
 export interface ProfileView {
@@ -453,6 +455,7 @@ export interface CoreEvent {
     | "badges"
     | "refresh"
     | "devices"
+    | "removed"
     | "group"
     | "group_invite"
     | "paired"
@@ -618,6 +621,8 @@ export const api = {
   pairJoin: (code: string) => invoke<string>("pair_join", { code }),
   /** The devices of this account. */
   ownDevices: () => invoke<OwnDevice[]>("own_devices"),
+  /** Removes another device; returns the groups where only an admin can change the key. */
+  removeDevice: (id: string) => invoke<string[]>("remove_device", { id }),
   /** Joins the code a new device shows; returns who asks and the check. */
   linkJoin: (code: string) => invoke<LinkAsk>("link_join", { code }),
   linkApprove: () => invoke<void>("link_approve"),
