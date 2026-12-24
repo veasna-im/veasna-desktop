@@ -1058,6 +1058,10 @@ struct DeviceView {
     this: bool,
     /// When it joined the account.
     since_ms: i64,
+    /// `android`, `ios` or `computer`; empty if not known yet.
+    kind: String,
+    /// When this computer last heard from it; 0 if never.
+    seen_ms: i64,
 }
 
 /// The devices of this account.
@@ -1073,6 +1077,8 @@ async fn own_devices(state: State<'_, App>) -> Res<Vec<DeviceView>> {
             id: d.device_hex,
             this: d.this,
             since_ms: d.issued_ms,
+            kind: d.kind,
+            seen_ms: d.seen_ms,
         })
         .collect())
 }

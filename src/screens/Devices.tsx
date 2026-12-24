@@ -177,6 +177,19 @@ function since(ms: number): string {
   return new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 }
 
+const KINDS = { android: "Android phone or tablet", ios: "iPhone or iPad", computer: "Computer", "": "Another device" };
+
+function nameOf(d: OwnDevice): string {
+  return d.this ? "This computer" : d.name || KINDS[d.kind];
+}
+
+/** What tells one device from another: when it joined and when it was last heard from. */
+function about(d: OwnDevice): string {
+  if (d.this) return `Joined ${since(d.since_ms)}`;
+  const seen = d.seen_ms > 0 ? new Date(d.seen_ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
+  return `Joined ${since(d.since_ms)} · ${seen ? `last heard from ${seen}` : "not heard from yet"}`;
+}
+
 /** Settings → Your devices: the list, and linking a new one. */
 export function DevicesSection(props: { tick: number }) {
   const [devices, { refetch }] = createResource(() => props.tick, () => api.ownDevices());
@@ -194,7 +207,6 @@ export function DevicesSection(props: { tick: number }) {
   const [removing, setRemoving] = createSignal<OwnDevice | null>(null);
   const [removed, setRemoved] = createSignal("");
 
-  const nameOf = (d: OwnDevice) => (d.this ? "This computer" : d.name || `Device ${d.id.slice(0, 8).toUpperCase()}`);
 
   const remove = async (d: OwnDevice) => {
     setError("");
@@ -288,12 +300,12 @@ export function DevicesSection(props: { tick: number }) {
               {(d) => (
                 <li>
                   <span class="device-name">{nameOf(d)}</span>
-                  <span class="muted">Joined {since(d.since_ms)}</span>
+                  <span class="muted">{about(d)}</span>
                   <Show when={!d.this && removing()?.id !== d.id}>
                     <button
                       type="button"
                       disabled={busy()}
-                      aria-label={`Remove ${nameOf(d)}`}
+                      aria-label={`Remove ${nameOf(d)}, ${about(d)}`}
                       onClick={() => {
                         setRemoved("");
                         setRemoving(d);
@@ -305,7 +317,7 @@ export function DevicesSection(props: { tick: number }) {
                   <Show when={removing()?.id === d.id}>
                     <div class="warning" role="alert">
                       <p>
-                        <strong>Remove {nameOf(d)}?</strong> Your contacts, groups and other devices stop writing to it,
+                        <strong>Remove this device?</strong> Your contacts, groups and other devices stop writing to it,
                         and Veasna Lite closes on it when it is next online. Messages already on it stay there.
                       </p>
                       <p>

@@ -415,6 +415,10 @@ export interface OwnDevice {
   name: string;
   this: boolean;
   since_ms: number;
+  /** From the app it said it runs; empty if not known yet. */
+  kind: "android" | "ios" | "computer" | "";
+  /** When this computer last heard from it; 0 if never. */
+  seen_ms: number;
 }
 
 /** The 4 emoji both devices show while linking, and their names for screen readers. */
