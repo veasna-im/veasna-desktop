@@ -84,6 +84,8 @@ pub struct App {
     lifecycle: Mutex<()>,
     node: Mutex<Option<Arc<Node>>>,
     key_home: std::sync::Mutex<Option<vault::KeyHome>>,
+    /// The account another device removed this computer from (PROTOCOL §4.7.1), while it is chosen.
+    removed: std::sync::Mutex<Option<String>>,
     /// The code this device shows and waits on, if any.
     pairing: std::sync::Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     /// A new device asking to join this account, waiting for the person's answer (§8).
@@ -109,6 +111,15 @@ impl App {
 
     fn db(&self) -> PathBuf {
         self.data_dir().join("account.db")
+    }
+
+    /// Another device removed this computer from the current account: it stays closed.
+    fn removed(&self) -> bool {
+        self.removed.lock().unwrap_or_else(|p| p.into_inner()).as_deref() == Some(&self.profile_id())
+    }
+
+    fn set_removed(&self) {
+        *self.removed.lock().unwrap_or_else(|p| p.into_inner()) = Some(self.profile_id());
     }
 
     async fn node(&self) -> Res<Arc<Node>> {
@@ -174,6 +185,10 @@ fn relay_list_urls() -> Vec<String> {
 
 /// Starts the device for an open account and forwards its events to the window.
 async fn start(app: &AppHandle, state: &App, mut core: Core) -> Res<()> {
+    if core.removed().map_err(plain)? {
+        state.set_removed();
+        return Err("This computer was removed from your account.".into());
+    }
     // Share the public, officially signed relay list (PROTOCOL §10) across local profiles on this
     // computer so newly added accounts can use pairing codes and relays right away.
     match core.signed_relay_list().ok().flatten() {
@@ -231,6 +246,12 @@ async fn start(app: &AppHandle, state: &App, mut core: Core) -> Res<()> {
                         break;
                     }
                 }
+                Ok(Event::DeviceRemoved) => {
+                    // Not in this task: closing waits for whoever opens or switches an account.
+                    let h = handle.clone();
+                    tauri::async_runtime::spawn(async move { close_removed(&h).await });
+                    break;
+                }
                 Ok(ev) => {
                     alert(&handle, &ev).await;
                     if let Some(ui) = UiEvent::of(ev) {
@@ -249,11 +270,24 @@ async fn start(app: &AppHandle, state: &App, mut core: Core) -> Res<()> {
     Ok(())
 }
 
+/// Another device removed this computer (PROTOCOL §4.7.1): closes the account and says so.
+async fn close_removed(app: &AppHandle) {
+    let state = app.state::<App>();
+    let _turn = state.lifecycle.lock().await;
+    // The person may have switched accounts meanwhile; opening the removed one finds out again.
+    let this_one = state.node.lock().await.as_ref().is_some_and(|n| n.core().removed().unwrap_or(false));
+    if this_one {
+        state.set_removed();
+        stop_active(&state).await;
+        let _ = app.emit("core", UiEvent { kind: "removed", contact_hex: String::new(), id: 0 });
+    }
+}
+
 /// One change for the window: it reloads what it shows for that contact.
 #[derive(Clone, Debug, Serialize)]
 struct UiEvent {
     /// `request`, `accepted`, `message`, `updated`, `file`, `read`, `profile`, `badges`, `refresh`,
-    /// `devices` (own devices changed), or for a code this device
+    /// `devices` (own devices changed), `removed` (this computer was removed: read `status`), or for a code this device
     /// showed: `paired` (with the new contact) or `pair_failed`.
     kind: &'static str,
     contact_hex: String,
@@ -402,9 +436,11 @@ impl UiEvent {
             Event::GroupChanged { group_hex } => ("group", group_hex, 0),
             Event::GroupInvite { group_hex, .. } => ("group_invite", group_hex, 0),
             Event::RelayAdminLinked => ("relay_admin", String::new(), 0),
-            Event::Duplicate | Event::Ignored | Event::RelaysChanged | Event::RelayAdminInvited => {
-                return None;
-            }
+            Event::Duplicate
+            | Event::Ignored
+            | Event::RelaysChanged
+            | Event::RelayAdminInvited
+            | Event::DeviceRemoved => return None,
         };
         Some(Self { kind, contact_hex, id })
     }
@@ -425,6 +461,8 @@ struct Status {
     backed_up: bool,
     /// `keychain` or `file`.
     key_home: Option<vault::KeyHome>,
+    /// Another device removed this computer from the account; it stays closed.
+    removed: bool,
 }
 
 #[tauri::command]
@@ -442,6 +480,7 @@ async fn status(state: State<'_, App>) -> Res<Status> {
                 fingerprint: c.fingerprint(),
                 backed_up,
                 key_home,
+                removed: false,
             }
         }
         None => Status {
@@ -451,6 +490,7 @@ async fn status(state: State<'_, App>) -> Res<Status> {
             fingerprint: String::new(),
             backed_up,
             key_home,
+            removed: account && state.removed(),
         },
     })
 }
@@ -503,6 +543,10 @@ async fn switch_profile(app: AppHandle, state: State<'_, App>, id: String) -> Re
     state.set_profile_id(id);
     // `start` records the account as the active one, only once it is open.
     if let Err(e) = open_account_inner(&app, &state).await {
+        if state.removed() {
+            // Stay on it: its screen says what happened and can erase it.
+            return Ok(());
+        }
         stop_active(&state).await;
         state.set_profile_id(before);
         if state.db().exists() {
@@ -1014,6 +1058,10 @@ struct DeviceView {
     this: bool,
     /// When it joined the account.
     since_ms: i64,
+    /// `android`, `ios` or `computer`; empty if not known yet.
+    kind: String,
+    /// When this computer last heard from it; 0 if never.
+    seen_ms: i64,
 }
 
 /// The devices of this account.
@@ -1029,8 +1077,21 @@ async fn own_devices(state: State<'_, App>) -> Res<Vec<DeviceView>> {
             id: d.device_hex,
             this: d.this,
             since_ms: d.issued_ms,
+            kind: d.kind,
+            seen_ms: d.seen_ms,
         })
         .collect())
+}
+
+/// Removes another device of this account (PROTOCOL §4.7.1). Returns the titles of groups where
+/// only an admin can change the key.
+#[tauri::command]
+async fn remove_device(state: State<'_, App>, id: String) -> Res<Vec<String>> {
+    let node = state.node().await?;
+    let device = root_of(&id)?;
+    let done = node.core().remove_own_device(&device, now()).map_err(plain)?;
+    node.kick();
+    Ok(done.groups_open)
 }
 
 /// The 4 emoji of the check, and their names for screen readers.
@@ -2289,6 +2350,7 @@ pub fn run() {
                 lifecycle: Mutex::new(()),
                 node: Mutex::new(None),
                 key_home: std::sync::Mutex::new(None),
+                removed: std::sync::Mutex::new(None),
                 pairing: std::sync::Mutex::new(None),
                 link_offer: Mutex::new(None),
                 nearby: std::sync::Mutex::new(None),
@@ -2358,6 +2420,7 @@ pub fn run() {
             dir_settings,
             set_dir_profile,
             own_devices,
+            remove_device,
             link_join,
             link_approve,
             link_decline,

@@ -2,7 +2,7 @@
 // has the account, the list of its devices and linking a new one (PROTOCOL §8).
 import { createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { open } from "@tauri-apps/plugin-dialog";
-import { api, errorText, type LinkAsk, type LinkCheck, type LinkShow } from "../api";
+import { api, errorText, type LinkAsk, type LinkCheck, type LinkShow, type OwnDevice } from "../api";
 import { codeComplete, countdown, formatCode } from "../lib/code";
 import { CameraScanner } from "./CameraScanner";
 
@@ -177,9 +177,22 @@ function since(ms: number): string {
   return new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 }
 
+const KINDS = { android: "Android phone or tablet", ios: "iPhone or iPad", computer: "Computer", "": "Another device" };
+
+function nameOf(d: OwnDevice): string {
+  return d.this ? "This computer" : d.name || KINDS[d.kind];
+}
+
+/** What tells one device from another: when it joined and when it was last heard from. */
+function about(d: OwnDevice): string {
+  if (d.this) return `Joined ${since(d.since_ms)}`;
+  const seen = d.seen_ms > 0 ? new Date(d.seen_ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
+  return `Joined ${since(d.since_ms)} · ${seen ? `last heard from ${seen}` : "not heard from yet"}`;
+}
+
 /** Settings → Your devices: the list, and linking a new one. */
 export function DevicesSection(props: { tick: number }) {
-  const [devices] = createResource(() => props.tick, () => api.ownDevices());
+  const [devices, { refetch }] = createResource(() => props.tick, () => api.ownDevices());
   const [step, setStep] = createSignal<"list" | "type" | "ask" | "done">("list");
   const [typed, setTyped] = createSignal("");
   const [ask, setAsk] = createSignal<LinkAsk | null>(null);
@@ -190,6 +203,30 @@ export function DevicesSection(props: { tick: number }) {
   onCleanup(() => {
     if (step() === "ask") void api.linkDecline();
   });
+
+  const [removing, setRemoving] = createSignal<OwnDevice | null>(null);
+  const [removed, setRemoved] = createSignal("");
+
+
+  const remove = async (d: OwnDevice) => {
+    setError("");
+    setBusy(true);
+    try {
+      const open = await api.removeDevice(d.id);
+      setRemoved(
+        `${nameOf(d)} is removed.` +
+          (open.length > 0
+            ? ` Only an admin can change the key of ${open.join(", ")}. Ask one to rename the group: that makes a new key.`
+            : ""),
+      );
+      setRemoving(null);
+      void refetch();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const join = async (code: string) => {
     setError("");
@@ -262,16 +299,48 @@ export function DevicesSection(props: { tick: number }) {
             <For each={list()}>
               {(d) => (
                 <li>
-                  <span class="device-name">
-                    {d.this ? "This computer" : d.name || `Device ${d.id.slice(0, 8).toUpperCase()}`}
-                  </span>
-                  <span class="muted">Joined {since(d.since_ms)}</span>
+                  <span class="device-name">{nameOf(d)}</span>
+                  <span class="muted">{about(d)}</span>
+                  <Show when={!d.this && removing()?.id !== d.id}>
+                    <button
+                      type="button"
+                      disabled={busy()}
+                      aria-label={`Remove ${nameOf(d)}, ${about(d)}`}
+                      onClick={() => {
+                        setRemoved("");
+                        setRemoving(d);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </Show>
+                  <Show when={removing()?.id === d.id}>
+                    <div class="warning" role="alert">
+                      <p>
+                        <strong>Remove this device?</strong> Your contacts, groups and other devices stop writing to it,
+                        and Veasna Lite closes on it when it is next online. Messages already on it stay there.
+                      </p>
+                      <p>
+                        If someone may have used it unlocked, removing isn't enough: they could add it again. Then make a
+                        new account and tell your contacts.
+                      </p>
+                      <div class="row wrap">
+                        <button type="button" class="danger" disabled={busy()} onClick={() => void remove(d)}>
+                          {busy() ? "Removing…" : "Remove device"}
+                        </button>
+                        <button type="button" disabled={busy()} onClick={() => setRemoving(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </Show>
                 </li>
               )}
             </For>
           </ul>
         )}
       </Show>
+      <p role="status">{removed()}</p>
       <p class="hint">Messages, contacts and chats stay the same on all of them.</p>
 
       <Switch>

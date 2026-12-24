@@ -1450,6 +1450,10 @@ label.check.pick:hover {
   padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
 }
 
+.device-list li .warning {
+  flex-basis: 100%;
+}
+
 .device-list li + li {
   border-top: 1px solid var(--border);
 }
