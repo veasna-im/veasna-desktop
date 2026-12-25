@@ -43,7 +43,14 @@ computer talks straight to your contacts' devices. Built on
 
 ## Download a test build
 
-Builds for Windows, macOS and Linux are on the [releases page](https://github.com/veasna-im/veasna-desktop/releases). They aren't signed yet; each release says how to open them anyway. The version is `0.0.N`, where N goes up by 1 with every merge to `main` (`scripts/version.sh`); the app shows it in Settings → About. To publish one, run the **Release** workflow by hand on `main`: it builds `main` as release `v0.0.N`. Nobody edits the version in a change: the files stay at `0.0.0` and the build stamps them (`scripts/stamp-version.sh`).
+Builds for Windows, macOS and Linux are on the [releases page](https://github.com/veasna-im/veasna-desktop/releases). The Mac app is signed and notarized by Apple. The Windows installer isn't signed yet; each release says how to open it anyway (see [Code signing policy](#code-signing-policy)). The version is `0.0.N`, where N goes up by 1 with every merge to `main` (`scripts/version.sh`); the app shows it in Settings → About. To publish one, run the **Release** workflow by hand on `main`: it builds `main` as release `v0.0.N`. Nobody edits the version in a change: the files stay at `0.0.0` and the build stamps them (`scripts/stamp-version.sh`).
+
+## Code signing policy
+
+We are applying for free Windows code signing: provided by [SignPath.io](https://signpath.io/),
+certificate by [SignPath Foundation](https://signpath.org/). Until that is approved, the Windows
+installer is unsigned. [CODE_SIGNING.md](CODE_SIGNING.md) says what gets signed, who approves it
+and what the app sends over the network.
 
 ## Build
 
