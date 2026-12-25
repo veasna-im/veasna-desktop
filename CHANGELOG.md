@@ -9,9 +9,12 @@
 ### Improved
 
 - **Links to inmean.org and khs.biz show their preview by themselves**, subdomains included, like YouTube and GitHub links. Settings → *Link previews* names them and still turns automatic previews off. Those sites, like the others on the list, see the computer that loads the preview.
+- **Less clutter in your relay mailbox.** Your devices no longer leave a new copy of the same security record there every 6 hours (veasna-core #103).
 
 ### Fixed
 
+- **Messages to people who are offline are no longer lost.** In earlier versions, a message waiting for someone offline could be deleted before it was sent, without a warning. Everyone should update. Messages lost before the update don't come back, so send them again if they matter (veasna-core #100).
+- **A message that is still waiting no longer shows as read** (veasna-core #101).
 - **Wikipedia links show their picture again** when the preview loads by itself. Wikipedia moved its pictures to a new address.
 - **GitHub links show the picture a project chose for itself** when the preview loads by itself. Until now only GitHub's own standard picture appeared.
 - **No crash when you quit while messages are still being saved.** Signing out or switching accounts now also stops the old account's background work (veasna-core #95).
