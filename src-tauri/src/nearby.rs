@@ -22,6 +22,8 @@ pub struct PersonView {
     unread: u32,
     they_offer_contact: bool,
     i_offered_contact: bool,
+    shake_at_ms: Option<i64>,
+    shake_match: bool,
 }
 
 impl From<NearbyPerson> for PersonView {
@@ -38,6 +40,8 @@ impl From<NearbyPerson> for PersonView {
             unread: p.unread,
             they_offer_contact: p.they_offer_contact,
             i_offered_contact: p.i_offered_contact,
+            shake_at_ms: p.shake_at_ms,
+            shake_match: p.shake_match,
         }
     }
 }
@@ -48,6 +52,7 @@ pub struct StateView {
     name: String,
     emoji: String,
     visible_until_ms: i64,
+    my_shake_at_ms: Option<i64>,
     people: Vec<PersonView>,
     more_waiting: u32,
 }
@@ -58,6 +63,7 @@ fn view(on: bool, s: NearbyState) -> StateView {
         name: s.name,
         emoji: s.emoji,
         visible_until_ms: s.visible_until_ms,
+        my_shake_at_ms: s.my_shake_at_ms,
         people: s.people.into_iter().map(Into::into).collect(),
         more_waiting: s.more_waiting,
     }
@@ -191,6 +197,12 @@ pub async fn nearby_scan(state: State<'_, App>) -> Res<()> {
         n.scan().await;
     }
     Ok(())
+}
+
+/// Triggers a simulated shake beacon (PROTOCOL §6.6.1).
+#[tauri::command]
+pub async fn nearby_shake(state: State<'_, App>) -> Res<i64> {
+    Ok(need(&state)?.shake().await)
 }
 
 /// Sends text: a wave when there is no chat yet.
