@@ -4,6 +4,12 @@
 
 ### New
 
+- **Shake in Nearby.** Press *Shake to find* in Nearby at the same moment as someone else: people who shook at the same time are marked and come first in the list. Thanks to @rickyzhang555 (#72).
+
+## 0.0.36 — 2026-12-25
+
+### New
+
 - **Remove a lost device.** Settings → Your devices lists your devices; Remove stops your contacts, groups and other devices from writing to it. Veasna Lite closes on it when it is next online, says why, and offers to erase the account there. If someone may have used it unlocked, make a new account instead: a linked device holds your account's main secret (veasna-core #98).
 
 ### Improved
@@ -19,7 +25,7 @@
 - **GitHub links show the picture a project chose for itself** when the preview loads by itself. Until now only GitHub's own standard picture appeared.
 - **No crash when you quit while messages are still being saved.** Signing out or switching accounts now also stops the old account's background work (veasna-core #95).
 
-## 0.0.30
+## 0.0.30 — 2026-12-23
 
 ### New
 
