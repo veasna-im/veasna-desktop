@@ -2,13 +2,20 @@ name: Release
 
 # Builds the installers for Windows, macOS and Linux and publishes them as a GitHub release.
 # The version is 0.0.N: N goes up by 1 with every merge to main (scripts/version.sh).
+#
+# Building and publishing are separate. The build jobs run npm and Cargo packages, so they get no
+# secret, no write access and no cache. "publish" and "macos-sign" have write access and run only
+# this repository's scripts and GitHub's own actions. "macos-sign" also gets the signing
+# certificate, after the maintainer approved it (environment "mac-release"), and publishes the Mac
+# app only when Apple's notarization and every check passed.
+# Actions are pinned to exact commits; the comment names the version.
 on:
   # Run by hand from main: builds main as release v0.0.N, where N counts the merges to main
   # (scripts/version.sh), and publishes it.
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -16,117 +23,189 @@ env:
 jobs:
   build:
     name: ${{ matrix.name }}
+    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: macOS (Apple silicon and Intel)
-            # The owner's Mac mini, registered to this repo for releases only: GitHub's hosted Mac
-            # machines were often too busy to take the job. Fork pull requests need approval before
-            # any workflow runs, and no pull-request workflow uses this label.
-            os: '["self-hosted", "veasna-mac-release"]'
-            args: --target universal-apple-darwin
           - name: Linux (x86_64)
             os: ubuntu-22.04
-            args: ""
           - name: Windows (x86_64)
             os: windows-latest
-            args: ""
-    runs-on: ${{ startsWith(matrix.os, '[') && fromJSON(matrix.os) || matrix.os }}
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # the version counts main's merges
-      - name: Version
+          persist-credentials: false
+      - run: ./scripts/stamp-version.sh
         shell: bash
-        run: |
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "Run the release from main." >&2; exit 1; fi
-          echo "VERSION=$(./scripts/stamp-version.sh)" >> "$GITHUB_ENV"
-          echo "CI=${CI:-unset}"
-      - name: Unmount disk images a stopped build left behind
-        # A DMG build that was stopped keeps its scratch image mounted, and the next one then fails.
-        if: runner.os == 'macOS'
-        run: for v in /Volumes/dmg.*; do [ -d "$v" ] && hdiutil detach -force "$v" || true; done
       - name: System libraries for Tauri
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf pkg-config
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
-          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
+          toolchain: stable
       - run: npm ci
-      # Mac signing: the Developer ID certificate lives in the build Mac's login keychain (never in
-      # a secret); only the App Store Connect notarization key comes from secrets, written to a
-      # private temp file for this job and removed at the end.
-      - name: Notarization key (macOS)
-        if: runner.os == 'macOS'
+      - run: npx tauri build
         env:
-          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
-        run: |
-          if [ -z "$APPLE_API_KEY_P8_BASE64" ]; then echo "::error::APPLE_API_KEY_P8_BASE64 is not set" >&2; exit 1; fi
-          umask 077
-          mkdir -p "$RUNNER_TEMP/notary"
-          printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 -D > "$RUNNER_TEMP/notary/AuthKey.p8"
-          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/notary/AuthKey.p8" >> "$GITHUB_ENV"
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # macOS only: Tauri signs with this Developer ID (hardened runtime), then notarizes and
-          # staples the app with the API key above.
-          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_IDENTITY || '' }}
-          APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY_ID || '' }}
-          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER_ID || '' }}
-          # tauri-action sets TAURI_BUNDLER_DMG_IGNORE_CI=true on macOS, which makes the DMG script lay
-          # out its window through Finder. On the Mac mini runner that waits on an Automation
-          # permission nobody can grant there, and fails after two minutes. "false" lets the
-          # bundler see CI=true and skip the Finder layout (the DMG then has no custom window layout).
-          TAURI_BUNDLER_DMG_IGNORE_CI: "false"
           # Where a new install fetches the signed relay list first (README, Relays).
           VEASNA_RELAY_LIST_URLS: ${{ vars.VEASNA_RELAY_LIST_URLS }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          tagName: v${{ env.VERSION }}
-          releaseName: "Veasna Lite ${{ env.VERSION }}"
-          releaseBody: |
-            Veasna Messenger Lite for desktops, version ${{ env.VERSION }}.
+          name: installers-${{ runner.os }}
+          path: |
+            src-tauri/target/release/bundle/*/*.exe
+            src-tauri/target/release/bundle/*/*.deb
+            src-tauri/target/release/bundle/*/*.rpm
+            src-tauri/target/release/bundle/*/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
 
-            - **macOS:** open the `.dmg` and drag Veasna Lite to Applications. The Mac app is signed and notarized by Apple, so it opens without warnings.
-            - **Windows:** run the `-setup.exe`. It is not signed yet: if SmartScreen stops it, choose **More info**, then **Run anyway**.
-            - **Linux:** use the `.AppImage` (make it executable first), or install the `.deb` or `.rpm`.
-
-            Back up your 24 words: test builds may need a fresh account later.
-          releaseDraft: false
-          prerelease: false
-          args: ${{ matrix.args }}
-      # Tauri notarizes the app inside the disk image; this also notarizes and staples the .dmg
-      # itself, checks it with Gatekeeper, and replaces the uploaded copy.
-      - name: Notarize, staple and check the .dmg (macOS)
-        if: runner.os == 'macOS'
+  publish:
+    name: Publish Windows and Linux
+    needs: build
+    # Also when one of the two failed: the other is still published.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the release and uploads the installers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the version counts main's merges
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: installers-*
+          path: ${{ runner.temp }}/installers
+      - name: Publish
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          set -euo pipefail
-          dmg="$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -n 1)"
-          app="$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -n 1)"
-          codesign --verify --deep --strict "$app"
-          xcrun stapler validate "$app"
-          xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait --timeout 30m
-          xcrun stapler staple "$dmg"
-          spctl --assess --type open --context context:primary-signature -vv "$dmg"
-          spctl --assess --type execute -vv "$app"
+          mkdir "$RUNNER_TEMP/out"
           # GitHub turns spaces in asset names into dots.
-          asset="$RUNNER_TEMP/$(basename "$dmg" | tr ' ' '.')"
-          cp "$dmg" "$asset"
-          gh release upload "v$VERSION" "$asset" --clobber
-      - name: Remove the notarization key (macOS)
-        if: always() && runner.os == 'macOS'
-        run: rm -rf "$RUNNER_TEMP/notary"
+          find "$RUNNER_TEMP/installers" -type f | while IFS= read -r f; do
+            cp "$f" "$RUNNER_TEMP/out/$(basename "$f" | tr ' ' '.')"
+          done
+          ls -l "$RUNNER_TEMP/out"
+          ./scripts/publish-release.sh "$(./scripts/version.sh)" "$RUNNER_TEMP"/out/*
+
+  mac-approval-on:
+    name: Check that signing needs an approval
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # reads the environment's rules
+    steps:
+      # A missing environment would be made by GitHub without any rule, so look before using it.
+      - name: Environment mac-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/mac-release" \
+            -q '[.protection_rules[].type] | sort | join(",")')" || rules=""
+          [ "$rules" = "branch_policy,required_reviewers" ] \
+            || { echo "::error::The mac-release environment must need an approval and allow only main. Found: ${rules:-nothing}" >&2; exit 1; }
+
+  macos-build:
+    name: macOS build, unsigned (Apple silicon and Intel)
+    needs: mac-approval-on
+    runs-on: macos-latest
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the version counts main's merges
+          persist-credentials: false
+      - run: ./scripts/stamp-version.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: npm ci
+      - run: npx tauri build --target universal-apple-darwin --bundles app
+        env:
+          VEASNA_RELAY_LIST_URLS: ${{ vars.VEASNA_RELAY_LIST_URLS }}
+      # A tar keeps the executable bit, which an artifact alone loses. The checksum goes to the
+      # signing job on its own way, so another job cannot swap the file.
+      - name: Pack
+        id: pack
+        run: |
+          COPYFILE_DISABLE=1 tar -C src-tauri/target/universal-apple-darwin/release/bundle/macos -cf veasna-mac-unsigned.tar "Veasna Lite.app"
+          echo "sha256=$(shasum -a 256 veasna-mac-unsigned.tar | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: veasna-mac-unsigned
+          path: veasna-mac-unsigned.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  macos-sign:
+    name: macOS sign, notarize and publish
+    needs: macos-build
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    # Only this job sees the signing secrets, and only after a required reviewer approved it.
+    environment: mac-release
+    permissions:
+      contents: write # uploads the disk image to the release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the version counts main's merges
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: veasna-mac-unsigned
+          path: ${{ runner.temp }}/mac
+      - name: Check and unpack
+        env:
+          SHA256: ${{ needs.macos-build.outputs.sha256 }}
+        run: |
+          v="$(./scripts/version.sh)"
+          app="$RUNNER_TEMP/mac/app/Veasna Lite.app"
+          ./scripts/mac-sign.sh unpack "$RUNNER_TEMP/mac/veasna-mac-unsigned.tar" "$SHA256" "$RUNNER_TEMP/mac/app"
+          built="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+          [ "$built" = "$v" ] || { echo "::error::The app says $built, this release is $v." >&2; exit 1; }
+          # GitHub turns spaces in asset names into dots.
+          { echo "VERSION=$v"; echo "APP=$app"; echo "DMG=$RUNNER_TEMP/mac/Veasna.Lite_${v}_universal.dmg"; } >> "$GITHUB_ENV"
+      # Stops here, before anything is signed or uploaded, if a secret is missing.
+      - name: Certificate in a temporary keychain
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: ./scripts/mac-sign.sh setup
+      # Nothing here starts the app; it is only signed, uploaded to Apple and checked.
+      - name: Sign, notarize and check
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          ./scripts/mac-sign.sh sign "$APP"
+          ./scripts/mac-sign.sh notarize "$APP"
+          ./scripts/mac-sign.sh dmg "$APP" "$DMG"
+          ./scripts/mac-sign.sh notarize "$DMG"
+          ./scripts/mac-sign.sh verify "$APP" "$DMG"
+      - name: Delete the temporary keychain and key
+        if: always()
+        run: ./scripts/mac-sign.sh cleanup
+      - name: Publish the .dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/publish-release.sh "$VERSION" "$DMG"
