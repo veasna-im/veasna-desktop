@@ -15,6 +15,23 @@ if out="$(./scripts/mac-sign.sh setup 2>&1)"; then no "went on without secrets";
 grep -q 'mac-release environment: APPLE_CERTIFICATE_P12_BASE64 APPLE_CERTIFICATE_PASSWORD' <<< "$out" || no "unclear message: $out"
 [ ! -e "$state" ] || no "left files behind"
 
+echo "== only the exact app from the build job is accepted"
+unsigned="$work/Veasna Lite.app/Contents"
+mkdir -p "$unsigned/MacOS" "$unsigned/Resources"
+cp /usr/bin/true "$unsigned/MacOS/veasna-desktop"
+touch "$unsigned/Resources/icon.icns"
+plutil -create xml1 "$unsigned/Info.plist"
+plutil -insert CFBundleIdentifier -string im.veasna.lite "$unsigned/Info.plist"
+pack() { COPYFILE_DISABLE=1 tar -C "$work" -cf "$work/$1.tar" "Veasna Lite.app"; sum="$(shasum -a 256 "$work/$1.tar" | cut -d ' ' -f 1)"; }
+pack good
+./scripts/mac-sign.sh unpack "$work/good.tar" "$sum" "$work/out"
+if ./scripts/mac-sign.sh unpack "$work/good.tar" "" "$work/out1" 2> /dev/null; then no "accepted an app without a checksum"; fi
+good="$sum"
+touch "$unsigned/Resources/extra.dylib"
+pack changed
+if ./scripts/mac-sign.sh unpack "$work/changed.tar" "$good" "$work/out2" 2> /dev/null; then no "accepted a swapped app"; fi
+if ./scripts/mac-sign.sh unpack "$work/changed.tar" "$sum" "$work/out3" 2> /dev/null; then no "accepted an extra file"; fi
+
 echo "== throwaway certificate"
 cat > "$work/cert.cnf" <<'CNF'
 [req]

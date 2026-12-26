@@ -4,6 +4,7 @@
 #
 #   mac-sign.sh check                 stop with a clear message if a secret is missing
 #   mac-sign.sh setup                 put the certificate in a temporary keychain, the API key in a private file
+#   mac-sign.sh unpack <tar> <sha256> <dir>   unpack the unsigned app, if it is exactly what the build job made
 #   mac-sign.sh sign <app>            sign the app (hardened runtime)
 #   mac-sign.sh dmg <app> <dmg>       make the disk image and sign it
 #   mac-sign.sh notarize <app|dmg>    have Apple notarize it, then staple the ticket
@@ -76,6 +77,19 @@ case "${1:-}" in
     [ -n "$(identity)" ] || fail "The .p12 file has no 'Developer ID Application' certificate with its private key."
     echo "The certificate is in a temporary keychain."
     ;;
+  unpack)
+    [ -n "$3" ] && [ "$(shasum -a 256 "$2" | cut -d ' ' -f 1)" = "$3" ] || fail "This is not the app the build job made."
+    if tar -tf "$2" | grep -vE '^Veasna Lite\.app/' | grep -q .; then fail "Unexpected files next to the app."; fi
+    mkdir -p "$4"
+    tar -C "$4" -xf "$2"
+    # Only what belongs in the app: anything else would get our signature too.
+    extra="$(cd "$4" && find "Veasna Lite.app" ! -type d ! \( -type f \( \
+      -path "Veasna Lite.app/Contents/Info.plist" -o -path "Veasna Lite.app/Contents/MacOS/veasna-desktop" \
+      -o -path "Veasna Lite.app/Contents/Resources/icon.icns" \) \))"
+    [ -z "$extra" ] || fail "Unexpected files in the app: $extra"
+    id="$(plutil -extract CFBundleIdentifier raw "$4/Veasna Lite.app/Contents/Info.plist")"
+    [ "$id" = im.veasna.lite ] || fail "Wrong app: $id"
+    ;;
   sign)
     sign_args
     codesign "${args[@]}" --options runtime --entitlements "$root/src-tauri/Entitlements.plist" "$2"
@@ -113,6 +127,6 @@ case "${1:-}" in
     rm -rf "$state"
     ;;
   *)
-    fail "Usage: $0 check | setup | sign <app> | dmg <app> <dmg> | notarize <file> | verify <app> <dmg> | cleanup"
+    fail "Usage: $0 check | setup | unpack <tar> <sha256> <dir> | sign <app> | dmg <app> <dmg> | notarize <file> | verify <app> <dmg> | cleanup"
     ;;
 esac

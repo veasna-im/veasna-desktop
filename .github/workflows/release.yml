@@ -3,11 +3,12 @@ name: Release
 # Builds the installers for Windows, macOS and Linux and publishes them as a GitHub release.
 # The version is 0.0.N: N goes up by 1 with every merge to main (scripts/version.sh).
 #
-# Windows and Linux are published when they are built. The Mac app takes two jobs, both on
-# GitHub-hosted Macs: "macos-build" compiles it without any secret, then "macos-sign" waits for the
-# maintainer's approval (environment "mac-release"), signs it, and publishes it only after Apple's
-# notarization and every check passed. The certificate is never on a machine that ran npm or Cargo
-# packages. Actions are pinned to exact commits; the comment names the version.
+# Building and publishing are separate. The build jobs run npm and Cargo packages, so they get no
+# secret, no write access and no cache. "publish" and "macos-sign" have write access and run only
+# this repository's scripts and GitHub's own actions. "macos-sign" also gets the signing
+# certificate, after the maintainer approved it (environment "mac-release"), and publishes the Mac
+# app only when Apple's notarization and every check passed.
+# Actions are pinned to exact commits; the comment names the version.
 on:
   # Run by hand from main: builds main as release v0.0.N, where N counts the merges to main
   # (scripts/version.sh), and publishes it.
@@ -23,8 +24,6 @@ jobs:
   build:
     name: ${{ matrix.name }}
     if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: write # creates the release and uploads the installers
     strategy:
       fail-fast: false
       matrix:
@@ -38,12 +37,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # the version counts main's merges
-      - name: Version
+          persist-credentials: false
+      - run: ./scripts/stamp-version.sh
         shell: bash
-        run: |
-          v="$(./scripts/stamp-version.sh)"
-          echo "VERSION=$v" >> "$GITHUB_ENV"
-          { echo "RELEASE_BODY<<END_OF_BODY"; sed "s/@VERSION@/$v/" .github/release-body.md; echo "END_OF_BODY"; } >> "$GITHUB_ENV"
       - name: System libraries for Tauri
         if: runner.os == 'Linux'
         run: |
@@ -52,30 +48,78 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri
       - run: npm ci
-      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+      - run: npx tauri build
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Where a new install fetches the signed relay list first (README, Relays).
           VEASNA_RELAY_LIST_URLS: ${{ vars.VEASNA_RELAY_LIST_URLS }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          tagName: v${{ env.VERSION }}
-          releaseName: "Veasna Lite ${{ env.VERSION }}"
-          releaseBody: ${{ env.RELEASE_BODY }}
-          releaseDraft: false
-          prerelease: false
+          name: installers-${{ runner.os }}
+          path: |
+            src-tauri/target/release/bundle/*/*.exe
+            src-tauri/target/release/bundle/*/*.deb
+            src-tauri/target/release/bundle/*/*.rpm
+            src-tauri/target/release/bundle/*/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish Windows and Linux
+    needs: build
+    # Also when one of the two failed: the other is still published.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the release and uploads the installers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the version counts main's merges
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: installers-*
+          path: ${{ runner.temp }}/installers
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          # GitHub turns spaces in asset names into dots.
+          find "$RUNNER_TEMP/installers" -type f | while IFS= read -r f; do
+            cp "$f" "$RUNNER_TEMP/out/$(basename "$f" | tr ' ' '.')"
+          done
+          ls -l "$RUNNER_TEMP/out"
+          ./scripts/publish-release.sh "$(./scripts/version.sh)" "$RUNNER_TEMP"/out/*
+
+  mac-approval-on:
+    name: Check that signing needs an approval
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # reads the environment's rules
+    steps:
+      # A missing environment would be made by GitHub without any rule, so look before using it.
+      - name: Environment mac-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/mac-release" \
+            -q '[.protection_rules[].type] | sort | join(",")')" || rules=""
+          [ "$rules" = "branch_policy,required_reviewers" ] \
+            || { echo "::error::The mac-release environment must need an approval and allow only main. Found: ${rules:-nothing}" >&2; exit 1; }
 
   macos-build:
     name: macOS build, unsigned (Apple silicon and Intel)
-    if: github.ref == 'refs/heads/main'
+    needs: mac-approval-on
     runs-on: macos-latest
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -85,20 +129,21 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri
       - run: npm ci
       - run: npx tauri build --target universal-apple-darwin --bundles app
         env:
           VEASNA_RELAY_LIST_URLS: ${{ vars.VEASNA_RELAY_LIST_URLS }}
-      # A tar keeps the executable bit, which an artifact alone loses.
-      - run: tar -C src-tauri/target/universal-apple-darwin/release/bundle/macos -cf veasna-mac-unsigned.tar "Veasna Lite.app"
+      # A tar keeps the executable bit, which an artifact alone loses. The checksum goes to the
+      # signing job on its own way, so another job cannot swap the file.
+      - name: Pack
+        id: pack
+        run: |
+          COPYFILE_DISABLE=1 tar -C src-tauri/target/universal-apple-darwin/release/bundle/macos -cf veasna-mac-unsigned.tar "Veasna Lite.app"
+          echo "sha256=$(shasum -a 256 veasna-mac-unsigned.tar | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: veasna-mac-unsigned
@@ -125,11 +170,13 @@ jobs:
         with:
           name: veasna-mac-unsigned
           path: ${{ runner.temp }}/mac
-      - name: Unpack and check the version
+      - name: Check and unpack
+        env:
+          SHA256: ${{ needs.macos-build.outputs.sha256 }}
         run: |
           v="$(./scripts/version.sh)"
-          app="$RUNNER_TEMP/mac/Veasna Lite.app"
-          tar -C "$RUNNER_TEMP/mac" -xf "$RUNNER_TEMP/mac/veasna-mac-unsigned.tar"
+          app="$RUNNER_TEMP/mac/app/Veasna Lite.app"
+          ./scripts/mac-sign.sh unpack "$RUNNER_TEMP/mac/veasna-mac-unsigned.tar" "$SHA256" "$RUNNER_TEMP/mac/app"
           built="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
           [ "$built" = "$v" ] || { echo "::error::The app says $built, this release is $v." >&2; exit 1; }
           # GitHub turns spaces in asset names into dots.
@@ -143,6 +190,7 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: ./scripts/mac-sign.sh setup
+      # Nothing here starts the app; it is only signed, uploaded to Apple and checked.
       - name: Sign, notarize and check
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
@@ -160,10 +208,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          # The Windows or Linux job has normally made the release by now.
-          if ! gh release view "v$VERSION" > /dev/null 2>&1; then
-            sed "s/@VERSION@/$VERSION/" .github/release-body.md > "$RUNNER_TEMP/body.md"
-            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Veasna Lite $VERSION" --notes-file "$RUNNER_TEMP/body.md"
-          fi
-          gh release upload "v$VERSION" "$DMG" --clobber
+        run: ./scripts/publish-release.sh "$VERSION" "$DMG"
