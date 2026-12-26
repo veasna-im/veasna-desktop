@@ -54,6 +54,8 @@ export interface NearbyPerson {
   unread: number;
   they_offer_contact: boolean;
   i_offered_contact: boolean;
+  shake_at_ms?: number | null;
+  shake_match: boolean;
 }
 
 export interface NearbyState {
@@ -61,6 +63,7 @@ export interface NearbyState {
   name: string;
   emoji: string;
   visible_until_ms: number;
+  my_shake_at_ms?: number | null;
   people: NearbyPerson[];
   more_waiting: number;
 }
@@ -818,6 +821,7 @@ export const api = {
   nearbyStop: () => invoke<void>("nearby_stop"),
   nearbyStay: (minutes: number) => invoke<void>("nearby_stay", { minutes }),
   nearbyScan: () => invoke<void>("nearby_scan"),
+  nearbyShake: () => invoke<number>("nearby_shake"),
   nearbySend: (keyHex: string, text: string) => invoke<void>("nearby_send", { keyHex, text }),
   nearbyAnswer: (keyHex: string, answer: "accept" | "ignore" | "block") => invoke<void>("nearby_answer", { keyHex, answer }),
   nearbyAddContact: (keyHex: string) => invoke<boolean>("nearby_add_contact", { keyHex }),

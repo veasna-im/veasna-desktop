@@ -14,6 +14,7 @@ export function personLine(p: NearbyPerson): string {
     case "open":
       return p.last_text || "Chat open";
     default:
+      if (p.shake_match) return "Shook at the same time";
       return p.here ? "Here now" : "Left";
   }
 }
@@ -33,8 +34,8 @@ export function stayLeft(untilMs: number, nowMs: number): string {
   return `${Math.max(1, Math.ceil((untilMs - nowMs) / 60000))} min`;
 }
 
-/** Waves first, then chats with the newest message first, then everyone else. */
+/** Waves first, then chats with the newest message first, then shake matches, then everyone else. */
 export function sortPeople(people: NearbyPerson[]): NearbyPerson[] {
-  const rank = (p: NearbyPerson) => (p.status === "asked" ? 0 : p.status === "new" ? 2 : 1);
+  const rank = (p: NearbyPerson) => (p.status === "asked" ? 0 : p.status === "new" ? (p.shake_match ? 2 : 3) : 1);
   return [...people].sort((a, b) => rank(a) - rank(b) || b.last_ms - a.last_ms || a.name.localeCompare(b.name));
 }

@@ -95,6 +95,16 @@ export function Nearby(props: { back: () => void; contactAdded: () => void }) {
                     </button>
                   </p>
                   <div class="row wrap">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setError("");
+                        await api.nearbyShake().catch((e) => setError(errorText(e)));
+                        refetch();
+                      }}
+                    >
+                      Shake to find
+                    </button>
                     <Show
                       when={stayLeft(state()!.visible_until_ms, now())}
                       fallback={

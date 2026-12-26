@@ -14,6 +14,8 @@ const p = (over: Partial<NearbyPerson>): NearbyPerson => ({
   unread: 0,
   they_offer_contact: false,
   i_offered_contact: false,
+  shake_at_ms: null,
+  shake_match: false,
   ...over,
 });
 
@@ -23,6 +25,7 @@ describe("Nearby words", () => {
     expect(personLine(p({ status: "waiting" }))).toContain("Waiting");
     expect(personLine(p({ status: "open", last_text: "See you" }))).toBe("See you");
     expect(personLine(p({ here: false }))).toBe("Left");
+    expect(personLine(p({ shake_match: true }))).toBe("Shook at the same time");
   });
   it("says when you can't write", () => {
     expect(composerNote(p({ status: "open" }))).toBe("");
@@ -36,7 +39,12 @@ describe("Nearby words", () => {
     expect(stayLeft(30 * 60_000, 0)).toBe("30 min");
   });
   it("puts waves first", () => {
-    const s = sortPeople([p({ key_hex: "a" }), p({ key_hex: "b", status: "open", last_ms: 5 }), p({ key_hex: "c", status: "asked" })]);
-    expect(s.map((x) => x.key_hex)).toEqual(["c", "b", "a"]);
+    const s = sortPeople([
+      p({ key_hex: "a" }),
+      p({ key_hex: "s", shake_match: true }),
+      p({ key_hex: "b", status: "open", last_ms: 5 }),
+      p({ key_hex: "c", status: "asked" }),
+    ]);
+    expect(s.map((x) => x.key_hex)).toEqual(["c", "b", "s", "a"]);
   });
 });
