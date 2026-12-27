@@ -8,6 +8,7 @@
 
 ### Improved
 
+- **Your devices stay accepted after their first year.** A device's security certificate lasts a year. The app now renews it by itself, also when the device was off for long (veasna-core #105).
 - **No emoji in your own name.** If the name you type has emoji, the app says so and keeps what you typed. Letters of every language, digits, ™ and © are fine. A name that already has emoji stays until you change it, and your contacts' names are shown as they are.
 
 ## 0.0.36 — 2026-12-25
