@@ -6660,6 +6660,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "unicode-properties"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "993ad287eb20e8ba755312801cfe1413e0f25d604075863acaddca10b04c1833"
+
+[[package]]
 name = "unicode-segmentation"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6764,7 +6770,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 [[package]]
 name = "veasna-core"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=9e88201ec3b0163f290e2ef1904ea65c835ea849#9e88201ec3b0163f290e2ef1904ea65c835ea849"
+source = "git+https://github.com/veasna-im/veasna-core?rev=0fd361f28147fe34ffdc27286d7a520c1dcd895f#0fd361f28147fe34ffdc27286d7a520c1dcd895f"
 dependencies = [
  "fs4",
  "hex",
@@ -6780,6 +6786,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "unicode-properties",
  "url",
  "veasna-proto",
  "webp",
@@ -6822,7 +6829,7 @@ dependencies = [
 [[package]]
 name = "veasna-proto"
 version = "0.0.1"
-source = "git+https://github.com/veasna-im/veasna-core?rev=9e88201ec3b0163f290e2ef1904ea65c835ea849#9e88201ec3b0163f290e2ef1904ea65c835ea849"
+source = "git+https://github.com/veasna-im/veasna-core?rev=0fd361f28147fe34ffdc27286d7a520c1dcd895f#0fd361f28147fe34ffdc27286d7a520c1dcd895f"
 dependencies = [
  "base64 0.22.1",
  "bip39",

@@ -48,6 +48,7 @@ fn plain(e: veasna_core::Error) -> String {
     match e {
         E::NotAContact => "You can write to this person once they accept your request.".into(),
         E::Blocked => "You blocked this person.".into(),
+        E::EmojiInName => "Names can't contain emoji.".into(),
         E::Invalid(what) if what.contains("empty") => "Write something first.".into(),
         E::Invalid(what) if what.contains("name") => "Use a shorter name.".into(),
         E::Invalid(what) if what.contains("picture") => {
@@ -630,6 +631,8 @@ fn new_store(state: &App) -> Res<Store> {
 #[tauri::command]
 async fn create_account(app: AppHandle, state: State<'_, App>, name: String) -> Res<Vec<String>> {
     let name = check_name(&name)?;
+    // Before the database file exists, so a refused name leaves nothing behind.
+    veasna_core::check_own_name(&name, None).map_err(plain)?;
     let _turn = state.lifecycle.lock().await;
     let core = Core::create(new_store(&state)?, &name, now()).map_err(plain)?;
     let words = words::split(&core.phrase());
@@ -645,6 +648,8 @@ async fn create_account(app: AppHandle, state: State<'_, App>, name: String) -> 
 #[tauri::command]
 async fn restore_account(app: AppHandle, state: State<'_, App>, name: String, phrase: String) -> Res<()> {
     let name = check_name(&name)?;
+    // Before the database file exists, so a refused name leaves nothing behind.
+    veasna_core::check_own_name(&name, None).map_err(plain)?;
     let phrase = zeroize::Zeroizing::new(words::normalise(&phrase));
     if phrase.split(' ').count() != 24 {
         return Err("Type all 24 words, in order.".into());
@@ -2540,6 +2545,13 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_refused_name_says_why() {
+        let why = |name| veasna_core::check_own_name(name, None).map_err(plain);
+        assert_eq!(why("Dara 😀"), Err("Names can't contain emoji.".to_string()));
+        assert_eq!(why("សុខ ដារ៉ា"), Ok(()));
+    }
 
     #[test]
     fn link_check_names_every_picture() {

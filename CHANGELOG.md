@@ -6,6 +6,10 @@
 
 - **Shake in Nearby.** Press *Shake to find* in Nearby at the same moment as someone else: people who shook at the same time are marked and come first in the list. Thanks to @rickyzhang555 (#72).
 
+### Improved
+
+- **No emoji in your own name.** If the name you type has emoji, the app says so and keeps what you typed. Letters of every language, digits, ™ and © are fine. A name that already has emoji stays until you change it, and your contacts' names are shown as they are.
+
 ## 0.0.36 — 2026-12-25
 
 ### New
